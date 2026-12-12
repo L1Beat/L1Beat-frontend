@@ -21,8 +21,7 @@ FLOW_SECTIONS = {'summary', 'limits'}
 WORDING = [
     ('C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "Icicle" come from our own indexer (api.l1beat.io, archive node plus ClickHouse), queried 10 December 2026.',
      'C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "L1Beat data" come from our own archive node and database, queried 10 December 2026.'),
-    ("Research compiled 10 December 2026 from our Icicle indexer (api.l1beat.io),",
-     "Research compiled 10 December 2026 from L1Beat data,"),
+    ("from our Icicle indexer (api.l1beat.io),", "from L1Beat data,"),
     ("Our indexer shows", "Our data shows"),
     ("(Icicle indexer)", "(L1Beat data)"),
     ("is not supported by the indexer", "is not supported by our data"),
