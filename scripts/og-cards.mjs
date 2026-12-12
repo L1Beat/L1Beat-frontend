@@ -2,6 +2,7 @@
 // Slack use). The address sits top right: X lays the page title over the bottom left. Run locally after changing a page's title or look:
 //   node scripts/og-cards.mjs
 // Needs Google Chrome; set CHROME to its binary if it isn't in the default place.
+// OG_ONLY=file,file renders only those cards.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -206,6 +207,23 @@ function perpsArt() {
   return `${grid()}<path d="${up}" fill="#3987e5" fill-opacity="0.8"/><path d="${dn}" fill="#d95926" fill-opacity="0.8"/><line x1="${CX}" x2="${CX + CW}" y1="${mid}" y2="${mid}" stroke="#ffffff" stroke-opacity="0.3"/>`;
 }
 
+// Added C-Chain history per month at Q2 2026 load, by signature scheme: the
+// post's lead chart (src/posts/avalanche-post-quantum-signatures/data.ts).
+function pqcArt() {
+  const rows = [['ECDSA today', 5.1, 'ref'], ['Falcon-512, state', 47], ['Falcon-512, in tx', 118], ['ML-DSA-44, state', 185], ['ML-DSA-44, in tx', 289], ['ML-DSA-65, in tx', 409], ['SLH-DSA-128s', 616]];
+  const max = 700 * 1.12, LW = 205, bx = CX + LW, bw = CW - LW, rh = CH / rows.length;
+  const ceil = bx + (413 / max) * bw;
+  let out = '';
+  out += `<rect x="${ceil}" y="${CY - 12}" width="${CX + CW - ceil}" height="${CH + 18}" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.35" stroke-dasharray="5 5"/>`;
+  rows.forEach(([name, v, kind], i) => {
+    const y = CY + i * rh + rh * 0.2, h = rh * 0.6, w = Math.max(3, (v / max) * bw);
+    out += `<text x="${CX}" y="${y + h * 0.72}" font-family="IBM Plex Mono" font-size="16" fill="#a1a1aa">${name}</text>`;
+    out += `<rect x="${bx}" y="${y}" width="${w}" height="${h}" rx="2" fill="${kind === 'ref' ? '#71717a' : '#e5e7eb'}"/>`;
+    out += `<text x="${bx + w + 10}" y="${y + h * 0.72}" font-family="IBM Plex Mono" font-size="16" fill="#f4f4f5">${v}</text>`;
+  });
+  out += `<text x="${CX + CW}" y="${CY + CH + 34}" text-anchor="end" font-family="IBM Plex Mono" font-size="15" fill="#71717a">Added GB/month at Q2 2026 load · dashed: gas-target ceiling</text>`;
+  return out;
+}
 const PULSE = `<path d="M 4 24 L 10 24 L 14 16 L 18 32 L 22 20 L 26 28 L 30 24 L 34 24 L 38 16 L 42 32 L 44 24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <circle cx="10" cy="24" r="2.5" fill="#ef4444"/><circle cx="14" cy="16" r="3" fill="#ef4444"/><circle cx="18" cy="32" r="2.5" fill="#ef4444"/>
   <circle cx="22" cy="20" r="2.5" fill="#ef4444"/><circle cx="26" cy="28" r="3.5" fill="#ef4444"/><circle cx="34" cy="24" r="2.5" fill="#ef4444"/>
@@ -227,7 +245,8 @@ const CARDS = [
   { file: 'burn', path: '/burn', title: 'AVAX burn', sub: 'Every C-Chain fee is burned. Live total and daily history.', art: bars(['#d95926', '#d4a017'], 21) },
   { file: 'acps', path: '/acps', title: 'Avalanche Community Proposals', sub: 'Every ACP from draft to activation.', art: rows() },
   { file: 'api', path: '/api', title: 'API playground', sub: 'Query the L1Beat REST and WebSocket API from the browser. No key needed.', art: code() },
-  { file: 'blog', path: '/blog', title: 'Research and notes', sub: 'Validator economics, cross-chain messaging and L1 adoption.', art: pulseArt() },
+  { file: 'blog', path: '/blog', title: 'Research and notes', sub: 'Research built on L1Beat data, and notes from across the Avalanche ecosystem.', art: pulseArt() },
+  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'Post-quantum signatures bloat bytes, not databases', sub: 'Transactions grow 2–35×, but the gas target caps how fast bytes reach an Avalanche node.', art: pqcArt() },
   { file: 'services', path: '/services', title: 'Services', sub: 'Nodes, archive RPC, indexing and APIs for Avalanche L1 teams.', art: network() },
   { file: 'brand', path: '/brand', title: 'Brand guidelines', sub: 'The L1Beat logo, colours, type and downloadable assets.', art: pulseArt() },
   // The fallback for any page without a card of its own.
@@ -254,7 +273,7 @@ const PORT = 9333;
 const chrome = spawn(CHROME, [`--remote-debugging-port=${PORT}`, '--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=/tmp/l1beat-og-${Date.now()}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
-  await sleep(1500);
+  await sleep(4000);
   const page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => ws.on('open', r));
@@ -264,7 +283,9 @@ try {
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await fs.mkdir(path.join(root, 'public/og'), { recursive: true });
-  for (const c of CARDS) {
+  // OG_ONLY=blog,burn renders just those cards.
+  const only = process.env.OG_ONLY?.split(',');
+  for (const c of CARDS.filter((c) => !only || only.includes(c.file))) {
     const frame = (await send('Page.navigate', { url: 'about:blank' })).result.frameId;
     await send('Page.setDocumentContent', { frameId: frame, html: html(c) });
     await sleep(1200); // fonts

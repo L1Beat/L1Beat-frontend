@@ -10,6 +10,9 @@ import type { PrerenderedPages } from './App';
 import { Dashboard } from './pages/Dashboard';
 import { BlogList } from './pages/BlogList';
 import { BlogPost } from './pages/BlogPost';
+import { createNativePostPage } from './pages/NativePost';
+import { getServerBody } from './posts/serverBodies';
+import { listNativePosts } from './posts/registry';
 import ACPs from './pages/ACPs';
 import { NotFound } from './pages/NotFound';
 import { SEO } from './components/SEO';
@@ -18,7 +21,14 @@ import { chainSeo } from './utils/chainSeo';
 import { PAGE_SEO } from './utils/pageSeo';
 
 // Eager on the server so renderToString emits real page HTML, not fallbacks.
-const pages: PrerenderedPages = { Dashboard, BlogList, BlogPost, ACPs, NotFound };
+const NativePost = createNativePostPage(getServerBody);
+const pages: PrerenderedPages = { Dashboard, BlogList, BlogPost, NativePost, ACPs, NotFound };
+
+/** Published native posts, for the route list and sitemap. Drafts are never built. */
+export const nativePosts = listNativePosts(false).map((p) => ({
+  url: `/blog/${p.slug}`,
+  lastmod: p.updatedAt ?? p.publishedAt,
+}));
 
 export function render(url: string, _context: any) {
   const helmetContext: any = {};

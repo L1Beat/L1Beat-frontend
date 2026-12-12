@@ -70,7 +70,7 @@ async function generate() {
 
     // 3. Load server entry
     const template = await fs.readFile(path.resolve(root, 'dist/index.html'), 'utf-8');
-    const { render, renderHead, getChainPages, staticPages } = await import(path.resolve(root, 'dist/server/entry-server.js'));
+    const { render, renderHead, getChainPages, staticPages, nativePosts = [] } = await import(path.resolve(root, 'dist/server/entry-server.js'));
 
     // When a page brings its own preview tags, drop the template's defaults so
     // crawlers don't see two conflicting sets. A page with only a title keeps
@@ -153,6 +153,12 @@ async function generate() {
     } catch (e) {
         console.error('Failed to fetch blog routes', e);
     }
+
+    // Posts written in this repo render in full on the server.
+    for (const p of nativePosts) {
+      if (!routes.includes(p.url)) routes.push(p.url);
+    }
+    console.log(`Added ${nativePosts.length} native post routes`);
 
     // Skip ACP pages for now due to syntax highlighter SSR issues
     // They're technical content viewed by developers who can wait for client-side render
@@ -251,6 +257,9 @@ async function generate() {
         // publishedAt, not updatedAt: the backend bumps updatedAt on every sync.
         const date = post.publishedAt;
         entries.push({ url: `/blog/${slug}`, lastmod: date ? new Date(date).toISOString().slice(0, 10) : undefined });
+      }
+      for (const p of nativePosts) {
+        if (!blogPosts.has(p.url.replace('/blog/', ''))) entries.push({ url: p.url, lastmod: p.lastmod });
       }
       for (const seo of chainPages) entries.push({ url: seo.url });
 
