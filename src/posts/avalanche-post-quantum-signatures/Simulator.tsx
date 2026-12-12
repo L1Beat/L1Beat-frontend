@@ -142,7 +142,7 @@ export function Simulator() {
             <NumberField label="Pruned state growth at 4M gas/s, GB/mo per M gas/s" value={inputs.prunedGbPerMgas} step={1} onChange={(v) => set('prunedGbPerMgas', v)} />
             <NumberField label="Block headers, GB/mo" value={inputs.headersGb} step={0.5} onChange={(v) => set('headersGb', v)} />
             <NumberField label="State overhead per stored key, ×" value={inputs.keyOverhead} step={0.1} onChange={(v) => set('keyOverhead', v)} />
-            <NumberField label="Trie growth elasticity to gas" value={inputs.trieElasticity} step={0.05} onChange={(v) => set('trieElasticity', v)} />
+            <NumberField label="Trie growth elasticity to gas" value={inputs.trieElasticity} step={0.05} min={0.1} onChange={(v) => set('trieElasticity', v)} />
             <button
               type="button"
               onClick={resetAssumptions}
@@ -282,16 +282,17 @@ function Select({
   );
 }
 
-function NumberField({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (v: number) => void }) {
+function NumberField({ label, value, step, min, onChange }: { label: string; value: number; step: number; min?: number; onChange: (v: number) => void }) {
   return (
     <Field label={label}>
       <input
         type="number"
         value={value}
         step={step}
+        min={min}
         onChange={(e) => {
           const v = parseFloat(e.target.value);
-          if (Number.isFinite(v)) onChange(v);
+          if (Number.isFinite(v)) onChange(min != null ? Math.max(min, v) : v);
         }}
         className="num h-9 rounded border border-border bg-background px-2 text-[13px] text-foreground"
       />
