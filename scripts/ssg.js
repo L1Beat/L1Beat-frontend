@@ -236,7 +236,7 @@ async function generate() {
                   <meta name="twitter:image" content="${fullImageUrl}" />
                   <meta property="tg:image" content="${fullImageUrl}" />
                   <link rel="canonical" href="https://l1beat.io${url}" />
-                  <script type="application/ld+json">${JSON.stringify(articleLd).replace(/</g, '\\u003c')}</script>
+                  <script data-rh="true" type="application/ld+json">${JSON.stringify(articleLd).replace(/</g, '\\u003c')}</script>
               `;
           } else {
               helmetHead = helmetTags(helmet);

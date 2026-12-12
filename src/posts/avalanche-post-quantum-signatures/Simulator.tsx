@@ -283,17 +283,29 @@ function Select({
 }
 
 function NumberField({ label, value, step, min, onChange }: { label: string; value: number; step: number; min?: number; onChange: (v: number) => void }) {
+  // Keep what is being typed ("0.", "") until it is a usable number, so a
+  // minimum never rewrites a value mid-entry. A new value from outside (a
+  // preset or reset) replaces the draft.
+  const [draft, setDraft] = useState<{ text: string; forValue: number } | null>(null);
+  const text = draft && draft.forValue === value ? draft.text : String(value);
+  const ok = (v: number) => Number.isFinite(v) && (min == null || v >= min);
   return (
     <Field label={label}>
       <input
         type="number"
-        value={value}
+        value={text}
         step={step}
         min={min}
         onChange={(e) => {
           const v = parseFloat(e.target.value);
-          if (Number.isFinite(v)) onChange(min != null ? Math.max(min, v) : v);
+          if (ok(v)) {
+            setDraft({ text: e.target.value, forValue: v });
+            onChange(v);
+          } else {
+            setDraft({ text: e.target.value, forValue: value });
+          }
         }}
+        onBlur={() => setDraft(null)}
         className="num h-9 rounded border border-border bg-background px-2 text-[13px] text-foreground"
       />
     </Field>
