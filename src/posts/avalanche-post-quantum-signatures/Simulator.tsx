@@ -297,6 +297,9 @@ function NumberField({ label, value, step, min, onChange }: { label: string; val
         step={step}
         min={min}
         onChange={(e) => {
+          // Mid-entry text such as "0." reads as "" with badInput set; leave
+          // the field alone until it parses.
+          if (e.target.validity.badInput) return;
           const v = parseFloat(e.target.value);
           if (ok(v)) {
             setDraft({ text: e.target.value, forValue: v });
