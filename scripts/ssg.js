@@ -188,6 +188,37 @@ async function generate() {
               const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `https://l1beat.io${imageUrl}`;
               const description = post.excerpt || post.subtitle || '';
               const title = post.title || 'L1Beat - Avalanche L1 Analytics Platform';
+              // Same BlogPosting data as src/components/SEO.tsx, since this head
+              // replaces Helmet's for Substack posts.
+              const pageUrl = `https://l1beat.io${url}`;
+              const authorNames = post.authors?.length
+                  ? post.authors
+                  : post.authorProfiles?.length
+                    ? post.authorProfiles.map((a) => a.name)
+                    : post.author
+                      ? [post.author]
+                      : ['L1Beat'];
+              const articleLd = {
+                  '@context': 'https://schema.org',
+                  '@type': 'BlogPosting',
+                  headline: title,
+                  description,
+                  image: [fullImageUrl],
+                  url: pageUrl,
+                  mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+                  // publishedAt for both: the backend bumps updatedAt on every sync.
+                  ...(post.publishedAt && { datePublished: post.publishedAt, dateModified: post.publishedAt }),
+                  author: authorNames.map((name) =>
+                      name === 'L1Beat' ? { '@type': 'Organization', name, url: 'https://l1beat.io' } : { '@type': 'Person', name },
+                  ),
+                  publisher: {
+                      '@type': 'Organization',
+                      name: 'L1Beat',
+                      url: 'https://l1beat.io',
+                      logo: { '@type': 'ImageObject', url: 'https://l1beat.io/apple-touch-icon.png' },
+                  },
+                  ...(post.tags?.length && { keywords: post.tags.join(', ') }),
+              };
 
               helmetHead = `
                   <title>${title} | L1Beat</title>
@@ -205,6 +236,7 @@ async function generate() {
                   <meta name="twitter:image" content="${fullImageUrl}" />
                   <meta property="tg:image" content="${fullImageUrl}" />
                   <link rel="canonical" href="https://l1beat.io${url}" />
+                  <script data-rh="true" type="application/ld+json">${JSON.stringify(articleLd).replace(/</g, '\\u003c')}</script>
               `;
           } else {
               helmetHead = helmetTags(helmet);

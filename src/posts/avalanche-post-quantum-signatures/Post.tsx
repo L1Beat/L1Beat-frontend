@@ -13,27 +13,27 @@ export default function Post() {
     <Report
       meta={meta}
       figures={[
-        { value: '2–35×', label: 'larger C-Chain transactions (Falcon-512 to SLH-DSA)' },
-        {
-          value: '14–29%',
-          label: "of today's transfer throughput for an ML-DSA-44 transfer through a smart wallet, at the gas target",
-        },
-        { value: '+20–45%', label: 'archive if all 1.61B past txs were ML-DSA-44, not the 22× often quoted' },
-        { value: '66%', label: 'of C-Chain AVAX (127M) sits in 21M accounts whose public key is already on-chain' },
+        // One line each; the details and ranges are in Key findings and Per-tx size.
+        { value: '3–26×', label: 'larger median C-Chain transaction' },
+        { value: '14–29%', label: "of ECDSA's transfer throughput, with ML-DSA-44" },
+        { value: '+20–45%', label: 'archive size if all past transactions were ML-DSA-44' },
+        { value: '66%', label: 'of C-Chain AVAX sits behind already exposed public keys' },
       ]}
       lead={<LeadChart />}
       sections={[
-        { id: 'summary', label: 'Key findings' },
-        { id: 'simulate', label: 'Simulator' },
+        { id: 'summary', label: 'Findings' },
         { id: 'baseline', label: 'Baseline' },
         { id: 'exposure', label: 'Exposure' },
-        { id: 'tx', label: 'Per-tx size' },
+        { id: 'tx', label: 'Tx size' },
         { id: 'growth', label: 'DB growth' },
-        { id: 'warp', label: 'Warp & TLS' },
-        { id: 'cpu', label: 'CPU & bandwidth' },
-        { id: 'roadmap', label: 'Roadmap & peers' },
-        { id: 'do', label: 'What to do' },
-        { id: 'limits', label: 'Limitations' },
+        { id: 'simulate', label: 'Simulator' },
+        { id: 'warp', label: 'Warp' },
+        { id: 'migrate', label: 'Migration' },
+        { id: 'cpu', label: 'CPU' },
+        { id: 'roadmap', label: 'Roadmap' },
+        { id: 'do', label: 'Actions' },
+        { id: 'repro', label: 'Reproduce' },
+        { id: 'limits', label: 'Limits' },
         { id: 'end', label: 'Conclusion' },
       ]}
       method={<p>{FOOTER}</p>}

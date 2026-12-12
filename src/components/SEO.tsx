@@ -32,6 +32,34 @@ export function SEO({
         ? (image.startsWith('http') ? image : `${siteUrl}${image}`)
         : `${siteUrl}/og/default.png`;
 
+    // Article data for search results (headline, date, author, image).
+    const articleLd =
+        type === 'article'
+            ? {
+                  '@context': 'https://schema.org',
+                  '@type': 'BlogPosting',
+                  headline: title,
+                  description,
+                  image: [ogImage],
+                  url: fullUrl,
+                  mainEntityOfPage: { '@type': 'WebPage', '@id': fullUrl },
+                  ...(publishedTime && { datePublished: publishedTime }),
+                  ...((modifiedTime || publishedTime) && { dateModified: modifiedTime || publishedTime }),
+                  author: (author ? author.split(/,\s*/) : ['L1Beat']).map((name) =>
+                      name === 'L1Beat'
+                          ? { '@type': 'Organization', name, url: siteUrl }
+                          : { '@type': 'Person', name },
+                  ),
+                  publisher: {
+                      '@type': 'Organization',
+                      name: 'L1Beat',
+                      url: siteUrl,
+                      logo: { '@type': 'ImageObject', url: `${siteUrl}/apple-touch-icon.png` },
+                  },
+                  ...(tags.length > 0 && { keywords: tags.join(', ') }),
+              }
+            : null;
+
     return (
         <Helmet>
             {/* Basic Meta Tags */}
@@ -76,6 +104,12 @@ export function SEO({
 
             {/* Telegram specific (uses OG tags but also supports tg:image) */}
             <meta property="tg:image" content={ogImage} />
+
+            {articleLd && (
+                <script type="application/ld+json">
+                    {JSON.stringify(articleLd).replace(/</g, '\\u003c')}
+                </script>
+            )}
 
             {/* Canonical URL */}
             <link rel="canonical" href={fullUrl} />

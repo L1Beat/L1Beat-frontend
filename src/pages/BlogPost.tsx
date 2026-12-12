@@ -276,8 +276,9 @@ export function BlogPost() {
         url={`/blog/${post.slug}`}
         type="article"
         publishedTime={post.publishedAt}
-        modifiedTime={post.updatedAt}
-        author={post.author}
+        // The backend bumps updatedAt on every sync, so it is not a real edit date.
+        modifiedTime={post.publishedAt}
+        author={authorsList.join(', ')}
         tags={post.tags}
       />
 
