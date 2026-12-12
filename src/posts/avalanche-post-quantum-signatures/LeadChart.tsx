@@ -4,7 +4,8 @@ import { ChartPanel } from '../../components/report/Report';
 import { GROWTH_ROWS, LEVELS, fmtGb } from './data';
 import type { Level } from './data';
 
-const HATCH = 'repeating-linear-gradient(135deg, rgb(var(--brand-rgb)) 0 5px, transparent 5px 8px)';
+// Hatching in the text colour: neutral, since red is kept for the logo and for falls.
+const HATCH = 'repeating-linear-gradient(135deg, currentColor 0 5px, transparent 5px 8px)';
 const SCALE_MAX = 1000;
 const TICKS = [0, 250, 500, 750, 1000];
 
@@ -34,7 +35,7 @@ export function LeadChart() {
         className={`mb-4 border-l-2 px-3 py-2 text-[12px] leading-relaxed ${
           level === 'today'
             ? 'border-border bg-muted/30 text-muted-foreground'
-            : 'border-brand/70 bg-brand/[0.06] text-foreground'
+            : 'border-foreground/60 bg-muted/40 text-foreground'
         }`}
       >
         {level === 'today' ? (
@@ -76,7 +77,7 @@ export function LeadChart() {
                 ))}
                 <div
                   className={`absolute top-1/2 -translate-y-1/2 h-[22px] left-0 rounded-[2px] transition-[width] duration-500 ${
-                    r.ref ? 'bg-muted-foreground/60' : over ? 'border border-brand bg-brand/10' : 'bg-foreground'
+                    r.ref ? 'bg-muted-foreground/60' : over ? 'border border-foreground text-foreground' : 'bg-foreground'
                   }`}
                   style={{
                     width: `${Math.max(0.4, (v / SCALE_MAX) * 100)}%`,
@@ -85,7 +86,7 @@ export function LeadChart() {
                   aria-hidden="true"
                 />
               </div>
-              <div className={`num text-right whitespace-nowrap ${over ? 'text-brand font-semibold' : 'text-foreground'}`}>
+              <div className={`num text-right whitespace-nowrap ${over ? 'text-foreground font-semibold' : 'text-foreground'}`}>
                 {fmtGb(v)}
               </div>
             </div>
@@ -98,7 +99,7 @@ export function LeadChart() {
           ECDSA baseline
         </span>
         <span className="inline-flex items-center gap-2">
-          <i className="inline-block h-3 w-5 rounded-[2px] border border-brand bg-brand/10" style={{ backgroundImage: HATCH }} aria-hidden="true" />
+          <i className="inline-block h-3 w-5 rounded-[2px] border border-foreground text-foreground" style={{ backgroundImage: HATCH }} aria-hidden="true" />
           PQ estimate; hatching means the gas target binds
         </span>
       </div>
