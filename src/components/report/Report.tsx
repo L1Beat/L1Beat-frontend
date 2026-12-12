@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import type { NativePostMeta } from '../../posts/types';
 import { NewsletterCard } from '../blog/NewsletterCard';
@@ -180,7 +180,7 @@ export function ReportSection({
   return (
     <section
       id={id}
-      className="report-section scroll-mt-[5.5rem] py-12 sm:py-16 lg:min-h-[calc(100svh-5.5rem)] flex flex-col justify-center border-b border-border last:border-b-0"
+      className="report-section scroll-mt-[5.5rem] py-10 sm:py-12 lg:py-14 flex flex-col border-b border-border last:border-b-0"
     >
       <header className="mb-8 sm:mb-10">
         <div className="flex items-baseline gap-2.5 text-[18px] leading-6 font-semibold text-foreground">
@@ -237,12 +237,12 @@ export function ChartPanel({
   return (
     <figure className="flex flex-col gap-3 min-w-0">
       <div>
-        <figcaption className="text-[14px] font-semibold text-foreground">{title}</figcaption>
-        {sub && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{sub}</p>}
+        <figcaption className="text-[15px] font-semibold text-foreground">{title}</figcaption>
+        {sub && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{sub}</p>}
       </div>
       {controls}
       <div className="min-w-0">{children}</div>
-      {source && <p className="text-[11px] text-muted-foreground">{source}</p>}
+      {source && <p className="text-[12px] leading-relaxed text-muted-foreground">{source}</p>}
     </figure>
   );
 }
@@ -290,33 +290,73 @@ function useReadingPosition(sections: ReportSectionLink[], bodyRef: React.RefObj
 /** A sticky row of section links: the current one lit, with a reading-progress line. */
 function SectionBar({ sections, active, progress }: { sections: ReportSectionLink[]; active: string; progress: number }) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const updateScrollEdges = useCallback(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    setCanScrollLeft(row.scrollLeft > 1);
+    setCanScrollRight(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }, []);
   useEffect(() => {
     // Keep the current section's link in view as the reader scrolls.
     const row = rowRef.current;
     const link = row?.querySelector<HTMLElement>(`[data-id="${active}"]`);
     if (row && link) row.scrollTo({ left: Math.max(0, link.offsetLeft - row.offsetLeft - 24), behavior: 'smooth' });
   }, [active]);
+  useEffect(() => {
+    updateScrollEdges();
+    window.addEventListener('resize', updateScrollEdges);
+    return () => window.removeEventListener('resize', updateScrollEdges);
+  }, [sections, updateScrollEdges]);
   return (
     <nav
       aria-label="Sections"
       className="sticky top-12 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 bg-background/95 supports-[backdrop-filter]:bg-background/80 backdrop-blur border-b border-border"
     >
-      <div ref={rowRef} className="flex gap-5 overflow-x-auto no-scrollbar">
+      {canScrollLeft && (
+        <button
+          type="button"
+          aria-label="Scroll section links left"
+          onClick={() => rowRef.current?.scrollBy({ left: -220, behavior: 'smooth' })}
+          className="absolute left-0 top-0 z-10 h-full px-1.5 bg-background/95 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+      <div
+        ref={rowRef}
+        className="flex gap-5 overflow-x-auto no-scrollbar scroll-smooth"
+        onScroll={updateScrollEdges}
+        role="region"
+        tabIndex={0}
+        aria-label="Article sections; scroll horizontally for more"
+      >
         {sections.map((s, i) => (
           <a
             key={s.id}
             data-id={s.id}
             href={`#${s.id}`}
-            aria-current={active === s.id ? 'true' : undefined}
-            className={`flex items-baseline gap-1.5 py-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+            aria-current={active === s.id ? 'location' : undefined}
+            className={`flex items-baseline gap-1.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
               active === s.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <span className="num text-[10.5px] text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+            <span className="num text-[11px] text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
             {s.label}
           </a>
         ))}
       </div>
+      {canScrollRight && (
+        <button
+          type="button"
+          aria-label="Scroll section links right"
+          onClick={() => rowRef.current?.scrollBy({ left: 220, behavior: 'smooth' })}
+          className="absolute right-0 top-0 z-10 h-full px-1.5 bg-background/95 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       <div className="absolute left-0 bottom-[-1px] h-[2px] bg-foreground transition-[width] duration-150" style={{ width: `${progress * 100}%` }} aria-hidden="true" />
     </nav>
   );
