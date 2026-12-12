@@ -210,7 +210,7 @@ function perpsArt() {
 // Added C-Chain history per month at Q2 2026 load, by signature scheme: the
 // post's lead chart (src/posts/avalanche-post-quantum-signatures/data.ts).
 function pqcArt() {
-  const rows = [['ECDSA today', 5.1, 'ref'], ['Falcon-512, state', 47], ['Falcon-512, in tx', 118], ['ML-DSA-44, state', 185], ['ML-DSA-44, in tx', 289], ['ML-DSA-65, in tx', 409], ['SLH-DSA-128s', 616]];
+  const rows = [['ECDSA today', 5.1, 'ref'], ['Falcon-512, state', 49], ['Falcon-512, in tx', 118], ['ML-DSA-44, state', 187], ['ML-DSA-44, in tx', 289], ['ML-DSA-65, in tx', 409], ['SLH-DSA-128s', 616]];
   const max = 700 * 1.12, LW = 205, bx = CX + LW, bw = CW - LW, rh = CH / rows.length;
   const ceil = bx + (413 / max) * bw;
   let out = '';
@@ -246,7 +246,7 @@ const CARDS = [
   { file: 'acps', path: '/acps', title: 'Avalanche Community Proposals', sub: 'Every ACP from draft to activation.', art: rows() },
   { file: 'api', path: '/api', title: 'API playground', sub: 'Query the L1Beat REST and WebSocket API from the browser. No key needed.', art: code() },
   { file: 'blog', path: '/blog', title: 'Research and notes', sub: 'Research built on L1Beat data, and notes from across the Avalanche ecosystem.', art: pulseArt() },
-  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'Post-quantum signatures bloat bytes, not databases', sub: 'Transactions grow 2–35×, but the gas target caps how fast bytes reach an Avalanche node.', art: pqcArt() },
+  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'Post-quantum signatures bloat bytes, not databases', sub: 'A typical transaction grows 3–26×, but the gas target caps how fast bytes reach an Avalanche node.', art: pqcArt() },
   { file: 'services', path: '/services', title: 'Services', sub: 'Nodes, archive RPC, indexing and APIs for Avalanche L1 teams.', art: network() },
   { file: 'brand', path: '/brand', title: 'Brand guidelines', sub: 'The L1Beat logo, colours, type and downloadable assets.', art: pulseArt() },
   // The fallback for any page without a card of its own.

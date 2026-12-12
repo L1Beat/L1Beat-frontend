@@ -1047,7 +1047,7 @@
     @apply mb-0;
   }
   .report-note {
-    @apply text-[11.5px] leading-relaxed text-muted-foreground -mt-1.5 mb-5 max-w-[90ch];
+    @apply text-[13px] leading-relaxed text-foreground/75 -mt-1 mb-5 max-w-[90ch];
   }
   .report-recs {
     @apply grid grid-cols-1 xl:grid-cols-2 gap-4 my-4;
@@ -1059,7 +1059,7 @@
     @apply mt-0;
   }
   .report-legend {
-    @apply flex flex-wrap gap-x-5 gap-y-1 text-[11.5px] text-muted-foreground mb-4;
+    @apply flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-foreground/75 mb-4;
   }
   .report-legend i {
     @apply inline-block w-2.5 h-2.5 rounded-[2px] mr-1.5 align-[-1px];

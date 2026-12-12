@@ -19,6 +19,12 @@ WIDE_SECTIONS = {'simulate'}
 FLOW_SECTIONS = {'summary', 'limits'}
 
 WORDING = [
+    # 1797104257-3252 wording (infrastructure details removed upstream).
+    ('figures marked "Icicle" come from our own indexer, Icicle, queried 10–12 December 2026.',
+     'figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
+    ("from our Icicle indexer, public documentation", "from L1Beat data, public documentation"),
+    ("Our indexer, Icicle; query definitions are part of the validation package. Anyone with an archive node or a public indexer can re-run equivalent queries",
+     "L1Beat's database; query definitions are part of the validation package. Anyone with an archive node or a public data provider can re-run equivalent queries"),
     ('C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "Icicle" come from our own indexer (api.l1beat.io, archive node plus ClickHouse), queried 10 December 2026.',
      'C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "L1Beat data" come from our own archive node and database, queried 10 December 2026.'),
     ("from our Icicle indexer (api.l1beat.io),", "from L1Beat data,"),
@@ -39,7 +45,37 @@ WORDING = [
     ("Icicle: eth_getBalance", "L1Beat data: eth_getBalance"),
     ("(Icicle, 10 December 2026)", "(L1Beat data, 10 December 2026)"),
     ("(Icicle)", "(L1Beat data)"),
+    # 12 December revision
+    ("read from our indexer, a live RPC", "read from L1Beat data, a live RPC"),
+    ("Our data counts on this page", "L1Beat counts on this page"),
+    ("(Icicle, distinct senders", "(L1Beat data, distinct senders"),
+    ("C-Chain dominant; Icicle for the gas rate)", "C-Chain dominant; L1Beat data for the gas rate)"),
+    ("from host disk metrics that also counted our ClickHouse.", "from host disk metrics that also counted other services on the same disk."),
+    ("paired with the window's gas rate from Icicle;", "paired with the window's gas rate from L1Beat data;"),
+    ("Icicle's Q2 average", "our Q2 average"),
+    ("Icicle's full Q2 histogram", "our full Q2 histogram"),
+    ("mainnet padding from Icicle;", "mainnet padding from L1Beat data;"),
+    ("on Icicle's Q2 histogram", "on our Q2 histogram"),
+    ("<td>Indexer queries</td>", "<td>Database queries</td>"),
+    ("Icicle (ClickHouse over an archive node); SQL is part of the validation package. Anyone with an archive node or a public indexer can re-run equivalent queries",
+     "L1Beat's database over an archive node; SQL is part of the validation package. Anyone with an archive node or a public data provider can re-run equivalent queries"),
 ]
+
+# SVG presentation attributes are camelCase in JSX.
+SVG_ATTRS = ["marker-end", "stroke-width", "stroke-dasharray", "font-family", "font-size", "font-weight", "text-anchor", "fill-opacity", "stroke-linecap", "dominant-baseline"]
+
+
+def svg_to_jsx(html: str) -> str:
+    """Make inline diagrams valid JSX: camelCase attributes, no inline style, scroll on phones."""
+    def one(m):
+        svg = m.group(0)
+        for a in SVG_ATTRS:
+            head, *rest = a.split("-")
+            svg = svg.replace(f' {a}="', f' {head + "".join(w.title() for w in rest)}="')
+        svg = re.sub(r'<svg([^>]*?)\sstyle="[^"]*"', r'<svg\1 className="block h-auto w-full min-w-[760px] max-w-[980px]"', svg, count=1)
+        svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', "")
+        return f'<div className="overflow-x-auto my-4">{svg}</div>'
+    return re.sub(r"<svg[^>]*viewBox.*?</svg>", one, html, flags=re.S)
 
 # --- section-level structure -------------------------------------------------
 CLASS_MAP = {
@@ -107,6 +143,7 @@ def to_jsx(html: str) -> str:
     html = stack_labels(html)
     html = map_classes(html)
     html = re.sub(r'<tbody id="gtab"></tbody>', "<GrowthTableBody />", html)
+    html = svg_to_jsx(html)
     html = html.replace("<br>", "<br />")
     html = re.sub(r'<a href="(https?://[^"]+)">', r'<a href="\1" target="_blank" rel="noopener noreferrer">', html)
     return html
@@ -114,6 +151,12 @@ def to_jsx(html: str) -> str:
 
 out = []
 sections = re.findall(r'<section class="band" id="([^"]+)"><div class="wrap">(.*?)</div></section>', main, re.S)
+# On the post, the simulator comes after DB growth, once a reader knows what
+# an archive node and the gas target are. The artifact keeps its own order.
+_ids = [s for s, _ in sections]
+if "simulate" in _ids and "growth" in _ids:
+    _sim = sections.pop(_ids.index("simulate"))
+    sections.insert([s for s, _ in sections].index("growth") + 1, _sim)
 nav = []
 for sid, body in sections:
     for a, b in WORDING:
@@ -122,7 +165,7 @@ for sid, body in sections:
     title = re.sub(r"<[^>]+>", "", title_m.group(1)).strip()
     body = body.replace(title_m.group(0), "", 1)
     if sid == "simulate":
-        body = re.sub(r'<div class="sim">.*?(?=<p class="note">Model:)', "<Simulator />\n  ", body, count=1, flags=re.S)
+        body = re.sub(r'<div class="sim">.*?(?=<p class="note">Model:|<div class="cols">)', "<Simulator />\n  ", body, count=1, flags=re.S)
     jsx = to_jsx(body).strip()
     title = title.replace("&amp;", "&")
     # The simulator needs the full width, so its title stays on top.
@@ -147,6 +190,10 @@ export function Sections() {{
   );
 }}
 """
+# Internal system names must never reach public copy: fail instead of leaking.
+leaks = re.findall(r"[^.<>]{0,60}(?:Icicle|[Ii]ndexer|ClickHouse)[^.<>]{0,60}", tsx + footer_text)
+if leaks:
+    sys.exit("Unmapped internal names; add WORDING rules for:\n  " + "\n  ".join(leaks))
 open(sys.argv[2], "w", encoding="utf-8").write(tsx)
 open(sys.argv[3], "w", encoding="utf-8").write(
     "// Generated from the PQC research artifact by scripts/convert-pqc-report.py.\n"

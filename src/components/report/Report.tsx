@@ -86,33 +86,39 @@ export function Report({
         All articles
       </Link>
 
-      <header className="mt-3 grid grid-cols-1 lg:grid-cols-12 border-y border-border">
-        <div className="lg:col-span-5 py-5 lg:pr-8 lg:border-r lg:border-border flex flex-col gap-3">
-          <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
-            <span>{formatPostDate(meta.publishedAt)}</span>
-            <span>·</span>
-            <span>{meta.readTime} min read</span>
-            {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
-              <>
-                <span>·</span>
-                <span>updated {formatPostDate(meta.updatedAt)}</span>
-              </>
-            )}
-            {meta.draft && <span className="text-yellow-700 dark:text-yellow-400">· draft</span>}
+      {/* Like the hero of a data page: on wide screens the header fills the
+          first screen, with the section bar sitting at the fold. */}
+      <header className="mt-3 flex flex-col border-y border-border lg:min-h-[calc(100svh-9rem)]">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-5 py-6 lg:py-8 lg:pr-10 flex flex-col gap-4">
+            <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
+              <span>{formatPostDate(meta.publishedAt)}</span>
+              <span>·</span>
+              <span>{meta.readTime} min read</span>
+              {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
+                <>
+                  <span>·</span>
+                  <span>updated {formatPostDate(meta.updatedAt)}</span>
+                </>
+              )}
+              {meta.draft && <span className="text-yellow-700 dark:text-yellow-400">· draft</span>}
+            </div>
+            <h1 className="text-[28px] sm:text-[36px] xl:text-[40px] leading-[1.06] font-semibold tracking-tight text-foreground text-balance">
+              {meta.title}
+            </h1>
+            <p className="text-[15px] sm:text-[16.5px] leading-relaxed text-foreground/80 text-pretty">{meta.dek}</p>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-[12px] text-muted-foreground">
+                By <span className="text-foreground">{joinNames(meta.authors)}</span>
+              </span>
+              <ShareButton title={meta.title} slug={meta.slug} />
+            </div>
           </div>
-          <h1 className="text-[24px] sm:text-[30px] leading-[1.12] font-semibold tracking-tight text-foreground text-balance">
-            {meta.title}
-          </h1>
-          <p className="text-[14px] sm:text-[14.5px] leading-relaxed text-muted-foreground">{meta.dek}</p>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[12px] text-foreground">{joinNames(meta.authors)}</span>
-            <ShareButton title={meta.title} slug={meta.slug} />
-          </div>
-          <div className="mt-2">
-            <ReportFigures items={figures} />
+          <div className="lg:col-span-7 py-6 lg:py-8 lg:pl-10 lg:border-l lg:border-border border-t border-border lg:border-t-0 min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-center">
+            {lead}
           </div>
         </div>
-        <div className="lg:col-span-7 py-5 lg:pl-8 border-t border-border lg:border-t-0 min-w-0">{lead}</div>
+        <ReportFigures items={figures} />
       </header>
 
       {sections.length > 0 && <SectionBar sections={sections} active={active} progress={progress} />}
@@ -124,7 +130,7 @@ export function Report({
       <footer className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8">
         <div className="lg:col-span-8 min-w-0">
           <h2 className="text-[14px] font-semibold text-foreground mb-2">Method and sources</h2>
-          <div className="max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground space-y-2 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground">
+          <div className="max-w-[80ch] text-[13.5px] leading-relaxed text-foreground/75 space-y-2 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground">
             {method}
           </div>
         </div>
@@ -136,17 +142,20 @@ export function Report({
   );
 }
 
-/** Headline numbers in a two-column grid, each under a hairline. */
+/** Headline numbers in a strip along the bottom of the hero. */
 export function ReportFigures({ items }: { items: ReportFigureItem[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-5 gap-y-3">
+    <dl className="grid grid-cols-2 lg:grid-cols-4 border-t border-border">
       {items.map((f, i) => (
-        <div key={i} className="border-t border-foreground/80 pt-2 min-w-0">
+        <div
+          key={i}
+          className={`py-4 min-w-0 ${i % 2 ? 'pl-4 lg:pl-6' : 'pr-4 lg:pr-6'} ${i > 1 ? 'border-t lg:border-t-0 border-border' : ''} ${i > 0 ? 'lg:pl-6' : ''} ${i % 2 ? 'border-l border-border' : ''} ${i === 2 ? 'lg:border-l' : ''}`}
+        >
           <dt className="sr-only">{typeof f.label === 'string' ? f.label : `Figure ${i + 1}`}</dt>
-          <dd className="num text-[20px] sm:text-[22px] leading-none font-medium text-foreground whitespace-nowrap">
+          <dd className="num text-[24px] sm:text-[30px] leading-none font-medium text-foreground whitespace-nowrap">
             {f.value}
           </dd>
-          <dd className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{f.label}</dd>
+          <dd className="mt-2 text-[12px] leading-snug text-muted-foreground max-w-[34ch]">{f.label}</dd>
         </div>
       ))}
     </dl>
@@ -175,8 +184,9 @@ export function ReportSection({
   const sections = useContext(SectionsContext);
   const index = sections.findIndex((s) => s.id === id);
   const label = index >= 0 ? sections[index].label : undefined;
-  // "Summary" titled "Summary" needs its name only once.
-  const showLabel = label && label.toLowerCase() !== title.toLowerCase();
+  // Skip the short name when the title already says it ("Findings" over
+  // "Key findings", "CPU" over "CPU and RAM look...").
+  const showLabel = label && !title.toLowerCase().includes(label.toLowerCase().slice(0, 5));
   return (
     <section
       id={id}
