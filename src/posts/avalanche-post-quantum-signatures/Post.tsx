@@ -15,16 +15,15 @@ export default function Post() {
       figures={[
         { value: '2–35×', label: 'larger C-Chain transactions (Falcon-512 to SLH-DSA)' },
         {
-          value: '32–99%',
-          label:
-            'of Q2 2026 traffic would still fit the gas target with ML-DSA-44, depending on which transactions are priced out (uniform: 66–72%; simple transfers via a smart wallet: ~14–29%)',
+          value: '14–29%',
+          label: "of today's transfer throughput for an ML-DSA-44 transfer through a smart wallet, at the gas target",
         },
         { value: '+20–45%', label: 'archive if all 1.61B past txs were ML-DSA-44, not the 22× often quoted' },
         { value: '66%', label: 'of C-Chain AVAX (127M) sits in 21M accounts whose public key is already on-chain' },
       ]}
       lead={<LeadChart />}
       sections={[
-        { id: 'summary', label: 'Summary' },
+        { id: 'summary', label: 'Key findings' },
         { id: 'simulate', label: 'Simulator' },
         { id: 'baseline', label: 'Baseline' },
         { id: 'exposure', label: 'Exposure' },

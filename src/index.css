@@ -963,7 +963,7 @@
    held to a readable measure; numbers use the mono face like the rest of the site. */
 @layer components {
   .report-prose {
-    @apply text-[15px] leading-[1.75] text-foreground/85;
+    @apply text-[14px] leading-[1.65] text-foreground/85;
   }
   /* The body starts level with the section title. */
   .report-prose > :first-child,
@@ -972,16 +972,16 @@
   }
   .report-prose p,
   .report-prose ul {
-    @apply mb-5 max-w-[80ch];
+    @apply mb-3.5 max-w-[84ch];
   }
   .report-prose ul {
-    @apply list-disc pl-5 space-y-2.5;
+    @apply list-disc pl-5 space-y-1.5;
   }
   .report-prose li::marker {
     @apply text-muted-foreground;
   }
   .report-prose h3 {
-    @apply mt-8 mb-3 text-[16px] leading-snug font-semibold text-foreground;
+    @apply mt-6 mb-2 text-[14.5px] leading-snug font-semibold text-foreground;
   }
   .report-prose b,
   .report-prose strong {
@@ -994,13 +994,13 @@
     @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
   }
   .report-prose table {
-    @apply w-full border-collapse text-[13.5px] leading-snug my-6;
+    @apply w-full border-collapse text-[12.5px] leading-snug my-4;
   }
   .report-prose th {
-    @apply py-2 px-3 text-left text-[12px] font-medium text-muted-foreground border-b border-foreground/70 align-bottom;
+    @apply py-1.5 px-3 text-left text-[11px] font-medium text-muted-foreground border-b border-foreground/70 align-bottom;
   }
   .report-prose td {
-    @apply py-2.5 px-3 border-b border-border align-top;
+    @apply py-1.5 px-3 border-b border-border align-top;
   }
   .report-prose th:first-child,
   .report-prose td:first-child {
@@ -1025,7 +1025,7 @@
     @apply bg-accent/60;
   }
   .report-flow {
-    @apply lg:columns-2 lg:gap-x-12;
+    @apply lg:columns-2 lg:gap-x-10;
   }
   .report-flow p,
   .report-flow ul {
@@ -1035,10 +1035,10 @@
     @apply break-inside-avoid;
   }
   .report-cols {
-    @apply grid grid-cols-1 lg:grid-cols-2 gap-x-10;
+    @apply grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-1;
   }
   .report-callout {
-    @apply my-8 border-l-2 border-foreground bg-muted/40 px-6 py-5 rounded-r-md;
+    @apply my-5 border-l-2 border-foreground bg-muted/40 px-4 py-3 rounded-r-md;
   }
   .report-callout p {
     @apply max-w-[64ch];
@@ -1047,19 +1047,19 @@
     @apply mb-0;
   }
   .report-note {
-    @apply text-[12.5px] leading-relaxed text-muted-foreground -mt-3 mb-8 max-w-[80ch];
+    @apply text-[11.5px] leading-relaxed text-muted-foreground -mt-1.5 mb-5 max-w-[90ch];
   }
   .report-recs {
-    @apply grid grid-cols-1 xl:grid-cols-2 gap-5 my-6;
+    @apply grid grid-cols-1 xl:grid-cols-2 gap-4 my-4;
   }
   .report-recs > div {
-    @apply rounded-md border border-border bg-card p-6;
+    @apply rounded-md border border-border bg-card p-4;
   }
   .report-recs h3 {
     @apply mt-0;
   }
   .report-legend {
-    @apply flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-muted-foreground mb-6;
+    @apply flex flex-wrap gap-x-5 gap-y-1 text-[11.5px] text-muted-foreground mb-4;
   }
   .report-legend i {
     @apply inline-block w-2.5 h-2.5 rounded-[2px] mr-1.5 align-[-1px];

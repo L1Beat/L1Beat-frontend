@@ -32,7 +32,7 @@ export function LeadChart() {
     >
       <div
         role="note"
-        className={`mb-4 border-l-2 px-3 py-2 text-[12px] leading-relaxed ${
+        className={`mb-3 border-l-2 px-3 py-1.5 text-[11.5px] leading-relaxed ${
           level === 'today'
             ? 'border-border bg-muted/30 text-muted-foreground'
             : 'border-foreground/60 bg-muted/40 text-foreground'
@@ -45,7 +45,7 @@ export function LeadChart() {
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_4rem] items-end gap-3 mb-1 text-[11px] text-muted-foreground">
+      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,11.5rem)_minmax(0,1fr)_3.5rem] items-end gap-3 mb-0.5 text-[10.5px] text-muted-foreground">
         <span aria-hidden="true" />
         <div className="num flex justify-between" aria-label="Extra history scale, gigabytes per month">
           {TICKS.map((tick) => <span key={tick}>{tick === 1000 ? '1,000' : tick}</span>)}
@@ -53,30 +53,30 @@ export function LeadChart() {
         <span className="text-right">GB/mo</span>
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid gap-1.5">
         {GROWTH_ROWS.map((r) => {
           const v = r.v[i];
           const over = r.over?.includes(i) ?? false;
           return (
             <div
               key={`${r.name}-${r.sub}`}
-              className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_4rem] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,11.5rem)_minmax(0,1fr)_3.5rem] items-center gap-3 text-[12px]"
             >
               <div className="leading-tight min-w-0">
-                <div className="truncate text-foreground">{r.name}</div>
-                <div className="truncate text-[12px] text-muted-foreground">{r.sub}</div>
+                <span className="block sm:inline truncate text-foreground">{r.name}</span>{' '}
+                <span className="block sm:inline truncate text-[11px] sm:text-[12px] text-muted-foreground">{r.sub}</span>
               </div>
-              <div className="relative self-stretch min-h-[26px]">
+              <div className="relative self-stretch min-h-[18px]">
                 {[25, 50, 75].map((position) => (
                   <div
                     key={position}
-                    className="absolute -inset-y-[5px] border-l border-border/70"
+                    className="absolute -inset-y-[3px] border-l border-border/70"
                     style={{ left: `${position}%` }}
                     aria-hidden="true"
                   />
                 ))}
                 <div
-                  className={`absolute top-1/2 -translate-y-1/2 h-[22px] left-0 rounded-[2px] transition-[width] duration-500 ${
+                  className={`absolute top-1/2 -translate-y-1/2 h-[15px] left-0 rounded-[2px] transition-[width] duration-500 ${
                     r.ref ? 'bg-muted-foreground/60' : over ? 'border border-foreground text-foreground' : 'bg-foreground'
                   }`}
                   style={{
@@ -93,7 +93,7 @@ export function LeadChart() {
           );
         })}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-muted-foreground">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-2">
           <i className="inline-block h-3 w-5 rounded-[2px] border border-muted-foreground/60 bg-muted-foreground/60" aria-hidden="true" />
           ECDSA baseline

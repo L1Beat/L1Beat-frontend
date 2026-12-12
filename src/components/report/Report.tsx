@@ -86,8 +86,8 @@ export function Report({
         All articles
       </Link>
 
-      <header className="mt-4 grid grid-cols-1 lg:grid-cols-12 border-t border-border">
-        <div className="lg:col-span-5 py-6 lg:pr-8 lg:border-r lg:border-border flex flex-col gap-5 lg:justify-center">
+      <header className="mt-3 grid grid-cols-1 lg:grid-cols-12 border-y border-border">
+        <div className="lg:col-span-5 py-5 lg:pr-8 lg:border-r lg:border-border flex flex-col gap-3">
           <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
             <span>{formatPostDate(meta.publishedAt)}</span>
             <span>·</span>
@@ -100,20 +100,20 @@ export function Report({
             )}
             {meta.draft && <span className="text-yellow-700 dark:text-yellow-400">· draft</span>}
           </div>
-          <h1 className="text-[26px] sm:text-[34px] leading-[1.1] font-semibold tracking-tight text-foreground text-balance">
+          <h1 className="text-[24px] sm:text-[30px] leading-[1.12] font-semibold tracking-tight text-foreground text-balance">
             {meta.title}
           </h1>
-          <p className="text-[16px] sm:text-[17px] leading-relaxed text-muted-foreground">{meta.dek}</p>
+          <p className="text-[14px] sm:text-[14.5px] leading-relaxed text-muted-foreground">{meta.dek}</p>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-foreground">{joinNames(meta.authors)}</span>
             <ShareButton title={meta.title} slug={meta.slug} />
           </div>
+          <div className="mt-2">
+            <ReportFigures items={figures} />
+          </div>
         </div>
-        <div className="lg:col-span-7 py-6 lg:pl-8 border-t border-border lg:border-t-0 min-w-0 flex flex-col justify-center">{lead}</div>
+        <div className="lg:col-span-7 py-5 lg:pl-8 border-t border-border lg:border-t-0 min-w-0">{lead}</div>
       </header>
-      <div className="py-5 border-b border-border">
-        <ReportFigures items={figures} />
-      </div>
 
       {sections.length > 0 && <SectionBar sections={sections} active={active} progress={progress} />}
 
@@ -121,7 +121,7 @@ export function Report({
         <div ref={bodyRef} className="report-body">{children}</div>
       </SectionsContext.Provider>
 
-      <footer className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-10">
+      <footer className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8">
         <div className="lg:col-span-8 min-w-0">
           <h2 className="text-[14px] font-semibold text-foreground mb-2">Method and sources</h2>
           <div className="max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground space-y-2 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground">
@@ -136,17 +136,17 @@ export function Report({
   );
 }
 
-/** Headline numbers in a row under the header, each under a hairline. */
+/** Headline numbers in a two-column grid, each under a hairline. */
 export function ReportFigures({ items }: { items: ReportFigureItem[] }) {
   return (
-    <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
+    <dl className="grid grid-cols-2 gap-x-5 gap-y-3">
       {items.map((f, i) => (
         <div key={i} className="border-t border-foreground/80 pt-2 min-w-0">
           <dt className="sr-only">{typeof f.label === 'string' ? f.label : `Figure ${i + 1}`}</dt>
-          <dd className="num text-[24px] sm:text-[28px] leading-none font-medium text-foreground whitespace-nowrap">
+          <dd className="num text-[20px] sm:text-[22px] leading-none font-medium text-foreground whitespace-nowrap">
             {f.value}
           </dd>
-          <dd className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{f.label}</dd>
+          <dd className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{f.label}</dd>
         </div>
       ))}
     </dl>
@@ -180,14 +180,14 @@ export function ReportSection({
   return (
     <section
       id={id}
-      className="report-section scroll-mt-[5.5rem] py-10 sm:py-12 lg:py-14 flex flex-col border-b border-border last:border-b-0"
+      className="report-section scroll-mt-[5.5rem] py-8 sm:py-10 flex flex-col border-b border-border last:border-b-0"
     >
-      <header className="mb-8 sm:mb-10">
-        <div className="flex items-baseline gap-2.5 text-[18px] leading-6 font-semibold text-foreground">
-          {index >= 0 && <span className="num text-[13px] font-normal text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>}
+      <header className="mb-5">
+        <div className="flex items-baseline gap-2 text-[13px] leading-5 font-medium text-muted-foreground">
+          {index >= 0 && <span className="num text-[11.5px] font-normal">{String(index + 1).padStart(2, '0')}</span>}
           {showLabel && label}
         </div>
-        <h2 className="mt-2 text-[26px] sm:text-[34px] leading-tight font-medium tracking-tight text-foreground max-w-4xl text-balance">
+        <h2 className="mt-1 text-[20px] sm:text-[24px] leading-tight font-semibold tracking-tight text-foreground max-w-4xl text-balance">
           {title}
         </h2>
       </header>
@@ -235,14 +235,14 @@ export function ChartPanel({
   children: ReactNode;
 }) {
   return (
-    <figure className="flex flex-col gap-3 min-w-0">
+    <figure className="flex flex-col gap-2.5 min-w-0">
       <div>
-        <figcaption className="text-[15px] font-semibold text-foreground">{title}</figcaption>
-        {sub && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{sub}</p>}
+        <figcaption className="text-[14px] font-semibold text-foreground">{title}</figcaption>
+        {sub && <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{sub}</p>}
       </div>
       {controls}
       <div className="min-w-0">{children}</div>
-      {source && <p className="text-[12px] leading-relaxed text-muted-foreground">{source}</p>}
+      {source && <p className="text-[11px] leading-relaxed text-muted-foreground">{source}</p>}
     </figure>
   );
 }

@@ -3,7 +3,7 @@ import type { NativePostMetaInput } from '../types';
 // Ported from the "PQC impact on Avalanche nodes" research artifact.
 export const meta: NativePostMetaInput = {
   title: 'Post-quantum signatures bloat bytes, not Avalanche databases',
-  dek: 'Transactions grow 2 to 35 times, but signatures are under 1% of a 13 to 19 TB C-Chain archive and the gas target caps how fast bytes enter blocks. The real costs are a throughput tax and Warp/ICM, where BLS aggregation has no post-quantum drop-in; the real risk is the 66% of C-Chain AVAX already behind exposed keys.',
+  dek: 'Post-quantum signatures make Avalanche transactions 2 to 35 times larger, but the C-Chain archive would grow 20 to 45%, not the 22× often quoted. The gas target, not the signature scheme, caps how fast bytes reach a node. The real costs land elsewhere: fewer transactions per block, and cross-chain messages that outgrow the mempool.',
   publishedAt: '2026-12-10',
   authors: ['L1Beat'],
   tags: ['Research', 'Post-quantum'],
