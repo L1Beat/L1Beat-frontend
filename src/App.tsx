@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect } from 'react';
 import type { ComponentType } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { LoadingPage } from './components/LoadingSpinner';
+import { getNativePost } from './posts/registry';
 
 // Pages pre-rendered by the SSG build (scripts/ssg.js). renderToString emits
 // the Suspense fallback for lazy components, so entry-server passes these in
@@ -12,6 +13,8 @@ export interface PrerenderedPages {
   Dashboard: ComponentType;
   BlogList: ComponentType;
   BlogPost: ComponentType;
+  /** Posts written in this repo (src/posts), served at /blog/:slug like Substack posts. */
+  NativePost: ComponentType;
   ACPs: ComponentType;
   NotFound: ComponentType;
 }
@@ -20,6 +23,11 @@ const lazyPrerendered: PrerenderedPages = {
   Dashboard: lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard }))),
   BlogList: lazy(() => import('./pages/BlogList').then(m => ({ default: m.BlogList }))),
   BlogPost: lazy(() => import('./pages/BlogPost').then(m => ({ default: m.BlogPost }))),
+  NativePost: lazy(() =>
+    Promise.all([import('./pages/NativePost'), import('./posts/clientBodies')]).then(([page, bodies]) => ({
+      default: page.createNativePostPage(bodies.getClientBody),
+    })),
+  ),
   ACPs: lazy(() => import('./pages/ACPs')),
   NotFound: lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound }))),
 };
@@ -46,7 +54,7 @@ const Perps = lazy(() => import('./pages/Perps').then(m => ({ default: m.Perps }
 const DelegatorDetails = lazy(() => import('./pages/DelegatorDetails').then(m => ({ default: m.DelegatorDetails })));
 
 function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
-  const { Dashboard, BlogList, BlogPost, ACPs, NotFound } = pages;
+  const { Dashboard, BlogList, BlogPost, NativePost, ACPs, NotFound } = pages;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -143,7 +151,7 @@ function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
         <Route path="/acps" element={<ACPs />} />
         <Route path="/acps/:acpNumber" element={<ACPDetails />} />
         <Route path="/blog" element={<BlogList />} />
-        <Route path="/blog/:slug" element={<BlogPost />} />
+        <Route path="/blog/:slug" element={<BlogPostRoute native={NativePost} substack={BlogPost} />} />
         <Route path="/validator/:validatorId" element={<ValidatorDetails />} />
         <Route path="/delegator/:address" element={<DelegatorDetails />} />
         <Route path="/api" element={<APIPlayground />} />
@@ -158,3 +166,9 @@ function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
 }
 
 export default App;
+
+/** A native post when the slug is one of ours, otherwise the Substack post from the backend. */
+function BlogPostRoute({ native: Native, substack: Substack }: { native: ComponentType; substack: ComponentType }) {
+  const { slug } = useParams<{ slug: string }>();
+  return getNativePost(slug) ? <Native /> : <Substack />;
+}

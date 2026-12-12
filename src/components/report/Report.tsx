@@ -1,0 +1,323 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import type { NativePostMeta } from '../../posts/types';
+import { NewsletterCard } from '../blog/NewsletterCard';
+
+/**
+ * Template for posts written in this repo: the finding as the headline with
+ * its key figures, one lead chart, a section bar, sections titled by their
+ * conclusions, and a method and sources footer.
+ */
+
+export interface ReportFigureItem {
+  value: ReactNode;
+  label: ReactNode;
+}
+
+export interface ReportSectionLink {
+  id: string;
+  label: string;
+}
+
+const XIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
+
+function formatPostDate(date: string): string {
+  return format(parseISO(date), 'MMMM d, yyyy');
+}
+
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? 'L1Beat';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function ShareButton({ title, slug }: { title: string; slug: string }) {
+  const url = `https://l1beat.io/blog/${slug}`;
+  return (
+    <a
+      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 h-8 px-3 rounded text-xs font-semibold border border-border text-foreground hover:bg-accent transition-colors shrink-0"
+    >
+      <XIcon className="w-3.5 h-3.5" />
+      Share
+    </a>
+  );
+}
+
+// Lets each section find its number and short label in the section bar.
+const SectionsContext = createContext<ReportSectionLink[]>([]);
+
+export function Report({
+  meta,
+  figures,
+  lead,
+  sections,
+  method,
+  children,
+}: {
+  meta: NativePostMeta;
+  /** Two to four headline numbers next to the title. */
+  figures: ReportFigureItem[];
+  /** The lead chart, beside the headline on wide screens. */
+  lead: ReactNode;
+  /** Section ids and short labels for the section bar, in page order. */
+  sections: ReportSectionLink[];
+  /** Where the numbers come from and which are estimates. */
+  method: ReactNode;
+  children: ReactNode;
+}) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const { active, progress } = useReadingPosition(sections, bodyRef);
+  return (
+    <article className="max-w-7xl 2xl:max-w-screen-2xl mx-auto px-4 sm:px-6 pt-5 pb-12">
+      <Link
+        to="/blog"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        All articles
+      </Link>
+
+      <header className="mt-4 grid grid-cols-1 lg:grid-cols-12 border-t border-border">
+        <div className="lg:col-span-5 py-6 lg:pr-8 lg:border-r lg:border-border flex flex-col gap-5 lg:justify-center">
+          <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
+            <span>{formatPostDate(meta.publishedAt)}</span>
+            <span>·</span>
+            <span>{meta.readTime} min read</span>
+            {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
+              <>
+                <span>·</span>
+                <span>updated {formatPostDate(meta.updatedAt)}</span>
+              </>
+            )}
+            {meta.draft && <span className="text-yellow-700 dark:text-yellow-400">· draft</span>}
+          </div>
+          <h1 className="text-[26px] sm:text-[34px] leading-[1.1] font-semibold tracking-tight text-foreground text-balance">
+            {meta.title}
+          </h1>
+          <p className="text-[16px] sm:text-[17px] leading-relaxed text-muted-foreground">{meta.dek}</p>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] text-foreground">{joinNames(meta.authors)}</span>
+            <ShareButton title={meta.title} slug={meta.slug} />
+          </div>
+        </div>
+        <div className="lg:col-span-7 py-6 lg:pl-8 border-t border-border lg:border-t-0 min-w-0 flex flex-col justify-center">{lead}</div>
+      </header>
+      <div className="py-5 border-b border-border">
+        <ReportFigures items={figures} />
+      </div>
+
+      {sections.length > 0 && <SectionBar sections={sections} active={active} progress={progress} />}
+
+      <SectionsContext.Provider value={sections}>
+        <div ref={bodyRef} className="report-body">{children}</div>
+      </SectionsContext.Provider>
+
+      <footer className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-10">
+        <div className="lg:col-span-8 min-w-0">
+          <h2 className="text-[14px] font-semibold text-foreground mb-2">Method and sources</h2>
+          <div className="max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground space-y-2 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground">
+            {method}
+          </div>
+        </div>
+        <div className="lg:col-span-4">
+          <NewsletterCard />
+        </div>
+      </footer>
+    </article>
+  );
+}
+
+/** Headline numbers in a row under the header, each under a hairline. */
+export function ReportFigures({ items }: { items: ReportFigureItem[] }) {
+  return (
+    <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
+      {items.map((f, i) => (
+        <div key={i} className="border-t border-foreground/80 pt-2 min-w-0">
+          <dt className="sr-only">{typeof f.label === 'string' ? f.label : `Figure ${i + 1}`}</dt>
+          <dd className="num text-[24px] sm:text-[28px] leading-none font-medium text-foreground whitespace-nowrap">
+            {f.value}
+          </dd>
+          <dd className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{f.label}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * A section built like the hero of a data page: its short name, the finding
+ * as a large statement, then the text, tables and charts at full width. On
+ * wide screens each section fills at least one screen.
+ */
+export function ReportSection({
+  id,
+  title,
+  flow = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  /** Kept for generated sections; every section is full width now. */
+  wide?: boolean;
+  /** Text-only section: paragraphs flow into two columns on wide screens. */
+  flow?: boolean;
+  children: ReactNode;
+}) {
+  const sections = useContext(SectionsContext);
+  const index = sections.findIndex((s) => s.id === id);
+  const label = index >= 0 ? sections[index].label : undefined;
+  // "Summary" titled "Summary" needs its name only once.
+  const showLabel = label && label.toLowerCase() !== title.toLowerCase();
+  return (
+    <section
+      id={id}
+      className="report-section scroll-mt-[5.5rem] py-12 sm:py-16 lg:min-h-[calc(100svh-5.5rem)] flex flex-col justify-center border-b border-border last:border-b-0"
+    >
+      <header className="mb-8 sm:mb-10">
+        <div className="flex items-baseline gap-2.5 text-[18px] leading-6 font-semibold text-foreground">
+          {index >= 0 && <span className="num text-[13px] font-normal text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>}
+          {showLabel && label}
+        </div>
+        <h2 className="mt-2 text-[26px] sm:text-[34px] leading-tight font-medium tracking-tight text-foreground max-w-4xl text-balance">
+          {title}
+        </h2>
+      </header>
+      <div className={`report-prose min-w-0 ${flow ? 'report-flow' : ''}`}>{children}</div>
+    </section>
+  );
+}
+
+/** Two columns on wide screens, one on phones. */
+export function Cols({ children }: { children: ReactNode }) {
+  return <div className="report-cols">{children}</div>;
+}
+
+/** A boxed aside for the one claim a reader should not miss. */
+export function Callout({ children }: { children: ReactNode }) {
+  return <div className="report-callout">{children}</div>;
+}
+
+/** Small print under a table or chart: source and method. */
+export function Note({ children }: { children: ReactNode }) {
+  return <p className="report-note">{children}</p>;
+}
+
+/** An inline source link. */
+export function Src({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
+
+/** A titled chart panel with an optional control row and source line. */
+export function ChartPanel({
+  title,
+  sub,
+  controls,
+  source,
+  children,
+}: {
+  title: string;
+  sub?: ReactNode;
+  controls?: ReactNode;
+  source?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <figure className="flex flex-col gap-3 min-w-0">
+      <div>
+        <figcaption className="text-[14px] font-semibold text-foreground">{title}</figcaption>
+        {sub && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{sub}</p>}
+      </div>
+      {controls}
+      <div className="min-w-0">{children}</div>
+      {source && <p className="text-[11px] text-muted-foreground">{source}</p>}
+    </figure>
+  );
+}
+
+/**
+ * Which section is being read (the last one whose top has passed a line near
+ * the top of the screen) and how far through the body the reader is, 0 to 1.
+ */
+function useReadingPosition(sections: ReportSectionLink[], bodyRef: React.RefObject<HTMLDivElement>) {
+  const [active, setActive] = useState(sections[0]?.id ?? '');
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = 140;
+      let current = sections[0]?.id ?? '';
+      for (const s of sections) {
+        const el = document.getElementById(s.id);
+        if (el && el.getBoundingClientRect().top <= line) current = s.id;
+      }
+      setActive(current);
+      const body = bodyRef.current;
+      if (body) {
+        const r = body.getBoundingClientRect();
+        const total = r.height - window.innerHeight + line;
+        setProgress(total > 0 ? Math.min(1, Math.max(0, (line - r.top) / total)) : 0);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [sections, bodyRef]);
+  return { active, progress };
+}
+
+/** A sticky row of section links: the current one lit, with a reading-progress line. */
+function SectionBar({ sections, active, progress }: { sections: ReportSectionLink[]; active: string; progress: number }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Keep the current section's link in view as the reader scrolls.
+    const row = rowRef.current;
+    const link = row?.querySelector<HTMLElement>(`[data-id="${active}"]`);
+    if (row && link) row.scrollTo({ left: Math.max(0, link.offsetLeft - row.offsetLeft - 24), behavior: 'smooth' });
+  }, [active]);
+  return (
+    <nav
+      aria-label="Sections"
+      className="sticky top-12 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 bg-background/95 supports-[backdrop-filter]:bg-background/80 backdrop-blur border-b border-border"
+    >
+      <div ref={rowRef} className="flex gap-5 overflow-x-auto no-scrollbar">
+        {sections.map((s, i) => (
+          <a
+            key={s.id}
+            data-id={s.id}
+            href={`#${s.id}`}
+            aria-current={active === s.id ? 'true' : undefined}
+            className={`flex items-baseline gap-1.5 py-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+              active === s.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <span className="num text-[10.5px] text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+            {s.label}
+          </a>
+        ))}
+      </div>
+      <div className="absolute left-0 bottom-[-1px] h-[2px] bg-foreground transition-[width] duration-150" style={{ width: `${progress * 100}%` }} aria-hidden="true" />
+    </nav>
+  );
+}

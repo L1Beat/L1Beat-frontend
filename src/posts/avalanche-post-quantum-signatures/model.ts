@@ -1,0 +1,156 @@
+// Monthly C-Chain database growth model, ported unchanged from the research
+// artifact. Serves as many transactions as the gas target allows, then adds
+// block bytes, state-history (trie) growth and any registered PQ keys, month
+// by month, for 36 months.
+
+export const HORIZON = 36;
+const SECONDS_PER_MONTH = 2.628e6;
+
+export interface Preset {
+  name: string;
+  /** Demand, million tx/day. */
+  tx: number;
+  /** Classical gas per tx, thousands. */
+  gpt: number;
+  /** Mean classical tx size, bytes. */
+  b0: number;
+  /** Receipt bytes per tx. */
+  rc: number;
+  /** Active senders who would register keys, millions. */
+  snd: number;
+}
+
+export const PRESETS: Preset[] = [
+  { name: 'Today', tx: 0.33, gpt: 376, b0: 600, rc: 950, snd: 0.53 },
+  { name: 'Q2 2026', tx: 2.59, gpt: 133, b0: 300, rc: 600, snd: 6 },
+  { name: 'Peak day', tx: 4.06, gpt: 133, b0: 300, rc: 600, snd: 8 },
+];
+
+export type SchemeKey = 'falcon' | 'ml44' | 'ml65' | 'slh';
+export type KeyPlacement = 'tx' | 'st';
+
+/** Added bytes and gas per tx, with the key registered in state (st) or sent in every tx (tx). */
+export const SCHEMES: Record<SchemeKey, { name: string; key: number; st: [number, number]; tx: [number, number] }> = {
+  falcon: { name: 'Falcon-512', key: 897, st: [601, 12616], tx: [1498, 26968] },
+  ml44: { name: 'ML-DSA-44', key: 1312, st: [2355, 42180], tx: [3667, 63172] },
+  ml65: { name: 'ML-DSA-65', key: 1952, st: [3244, 57900], tx: [5196, 89100] },
+  slh: { name: 'SLH-DSA-128s', key: 32, st: [7823, 125000], tx: [7823, 125000] },
+};
+
+export interface Inputs {
+  tx: number;
+  gpt: number;
+  scheme: SchemeKey;
+  placement: KeyPlacement;
+  /** Adoption, percent. */
+  adoption: number;
+  /** Months until adoption is reached; 0 means at once. */
+  rampMonths: number;
+  /** Gas target, million gas/s. */
+  target: number;
+  certs: boolean;
+  // Assumptions
+  archiveTb: number;
+  prunedTb: number;
+  b0: number;
+  rc: number;
+  senders: number;
+  trieGbPerMgas: number;
+  prunedGbPerMgas: number;
+  headersGb: number;
+  keyOverhead: number;
+}
+
+export const DEFAULT_ASSUMPTIONS = {
+  archiveTb: 19.4,
+  prunedTb: 1,
+  trieGbPerMgas: 104,
+  prunedGbPerMgas: 23,
+  headersGb: 4,
+  keyOverhead: 2,
+};
+
+export function defaultInputs(preset = PRESETS[1]): Inputs {
+  return {
+    tx: preset.tx,
+    gpt: preset.gpt,
+    scheme: 'ml44',
+    placement: 'tx',
+    adoption: 100,
+    rampMonths: 0,
+    target: 4,
+    certs: false,
+    ...DEFAULT_ASSUMPTIONS,
+    b0: preset.b0,
+    rc: preset.rc,
+    senders: preset.snd,
+  };
+}
+
+export interface Month {
+  body: number;
+  trie: number;
+  pst: number;
+  keys: number;
+  /** Archive growth, GB. */
+  ga: number;
+  /** Pruned growth, GB. */
+  gp: number;
+  /** Served tx/s. */
+  srv: number;
+  /** Share of demand served. */
+  share: number;
+  /** Gas used, million gas/s. */
+  gas: number;
+}
+
+export interface Run {
+  /** Archive size, TB, month 0..HORIZON. */
+  archive: number[];
+  pruned: number[];
+  months: Month[];
+}
+
+export function runModel(p: Inputs) {
+  const g0 = p.gpt * 1e3;
+  const sch = SCHEMES[p.scheme];
+  const ad = p.adoption / 100;
+  const tg = p.target * 1e6;
+  const [dB, dG] = sch[p.placement];
+  const dem = (p.tx * 1e6) / 86400;
+
+  const run = (pq: boolean): Run => {
+    let ar = p.archiveTb;
+    let pr = p.prunedTb;
+    let reg = 0;
+    const archive = [ar];
+    const pruned = [pr];
+    const months: Month[] = [];
+    for (let m = 1; m <= HORIZON; m++) {
+      const a = pq ? ad * (p.rampMonths > 0 ? Math.min(1, m / p.rampMonths) : 1) : 0;
+      const gpt = g0 + a * dG;
+      const srv = Math.min(dem, tg / gpt);
+      const body = (srv * (p.b0 + p.rc + a * dB) * SECONDS_PER_MONTH) / 1e9 + p.headersGb + (pq && p.certs && a > 0 ? 7 : 0);
+      const cg = (srv * g0) / 1e6;
+      const nreg = p.placement === 'st' ? p.senders * 1e6 * a : 0;
+      const keys = (Math.max(0, nreg - reg) * sch.key * p.keyOverhead) / 1e9;
+      reg = nreg;
+      const trie = p.trieGbPerMgas * cg;
+      const pst = p.prunedGbPerMgas * cg;
+      const ga = body + trie + keys;
+      const gp = body + pst + keys;
+      ar += ga / 1e3;
+      pr += gp / 1e3;
+      archive.push(ar);
+      pruned.push(pr);
+      months.push({ body, trie, pst, keys, ga, gp, srv, share: srv / dem, gas: (srv * gpt) / 1e6 });
+    }
+    return { archive, pruned, months };
+  };
+
+  return { pq: run(true), base: run(false), demand: dem, scheme: sch };
+}
+
+export function fmtG(v: number): string {
+  return v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(v >= 10 ? 0 : 1);
+}
