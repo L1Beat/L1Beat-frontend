@@ -19,6 +19,9 @@ WIDE_SECTIONS = {'simulate'}
 FLOW_SECTIONS = {'summary', 'limits'}
 
 WORDING = [
+    # 1797171620-ae7f wording (readability rewrite).
+    ('Figures marked "Icicle" come from our own indexer, queried 10–12 December 2026.',
+     'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
     # 1797104257-3252 wording (infrastructure details removed upstream).
     ('figures marked "Icicle" come from our own indexer, Icicle, queried 10–12 December 2026.',
      'figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
