@@ -1,24 +1,37 @@
 import { useState } from 'react';
 import { SegmentedControl } from '../../components/instrument';
 import { ChartPanel } from '../../components/report/Report';
-import { GROWTH_ROWS, LEVELS, fmtGb } from './data';
+import { HERO_ROWS, LEVELS, fmtGb } from './data';
 import type { Level } from './data';
 
-// Hatching in the text colour: neutral, since red is kept for the logo and for falls.
-const HATCH = 'repeating-linear-gradient(135deg, currentColor 0 5px, transparent 5px 8px)';
-const SCALE_MAX = 1000;
-const TICKS = [0, 250, 500, 750, 1000];
+type Node = 'archive' | 'pruned';
+
+const SCALE_MAX = 700;
+const TICKS = [0, 175, 350, 525, 700];
+const COLS = 'grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_4.5rem]';
 
 export function LeadChart() {
   const [level, setLevel] = useState<Level>('q2');
+  const [node, setNode] = useState<Node>('archive');
   const i = LEVELS.findIndex((l) => l.key === level);
+  const val = (r: (typeof HERO_ROWS)[number]) => (node === 'archive' ? r.v[i] : r.p[i]);
+  const base = val(HERO_ROWS[0]);
 
   return (
     <ChartPanel
-      title="Modeled extra C-Chain history per month"
-      sub="Estimated transaction-history bytes at 100% post-quantum adoption, before any transactions are priced out."
+      title="C-Chain node growth per month at today's 4M gas/s target"
+      sub="GB/month if every user switched to each scheme, from the simulator below (our arithmetic; activity levels from L1Beat data). Archive growth rises by at most about a third: instead, fewer transactions fit, as the percentages show. Pruned nodes keep little history, so their growth rises much more."
       controls={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <SegmentedControl<Node>
+            value={node}
+            onChange={setNode}
+            ariaLabel="Node type"
+            options={[
+              { value: 'archive', label: 'Archive node' },
+              { value: 'pruned', label: 'Pruned node' },
+            ]}
+          />
           <SegmentedControl<Level>
             value={level}
             onChange={setLevel}
@@ -28,80 +41,62 @@ export function LeadChart() {
           <span className="num text-[12px] text-muted-foreground">{LEVELS[i].detail}</span>
         </div>
       }
-      source={<span>Source: L1Beat activity data; byte estimates are our arithmetic.</span>}
+      source={
+        <span>
+          "Fit" is the share of that activity level's transactions the 4M gas/s target can serve; at the 6 July peak, even
+          today's ECDSA traffic exceeded it. Raising the target lets everyone fit but grows the disk much more (
+          <a href="#growth" className="underline underline-offset-2 hover:text-foreground">
+            DB growth
+          </a>
+          ).
+        </span>
+      }
     >
-      <div
-        role="note"
-        className={`mb-3 border-l-2 px-3 py-1.5 text-[11.5px] leading-relaxed ${
-          level === 'today'
-            ? 'border-border bg-muted/30 text-muted-foreground'
-            : 'border-foreground/60 bg-muted/40 text-foreground'
-        }`}
-      >
-        {level === 'today' ? (
-          'At today’s average load, the model has gas-target headroom for this extra traffic.'
-        ) : (
-          <>At {LEVELS[i].detail}, the C-Chain was already at its ~4M gas/s target. Hatched PQ bars would mean higher fees and some transactions priced out, rather than all modeled bytes being added.</>
-        )}
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,11.5rem)_minmax(0,1fr)_3.5rem] items-end gap-3 mb-0.5 text-[10.5px] text-muted-foreground">
+      <div className={`grid ${COLS} items-end gap-3 mb-0.5 text-[10.5px] text-muted-foreground`}>
         <span aria-hidden="true" />
-        <div className="num flex justify-between" aria-label="Extra history scale, gigabytes per month">
-          {TICKS.map((tick) => <span key={tick}>{tick === 1000 ? '1,000' : tick}</span>)}
+        <div className="num flex justify-between" aria-label="Archive growth scale, gigabytes per month">
+          {TICKS.map((tick) => (
+            <span key={tick}>{tick}</span>
+          ))}
         </div>
         <span className="text-right">GB/mo</span>
       </div>
 
       <div className="grid gap-1.5">
-        {GROWTH_ROWS.map((r) => {
-          const v = r.v[i];
-          const over = r.over?.includes(i) ?? false;
+        {HERO_ROWS.map((r) => {
+          const v = val(r);
           return (
-            <div
-              key={`${r.name}-${r.sub}`}
-              className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,11.5rem)_minmax(0,1fr)_3.5rem] items-center gap-3 text-[12px]"
-            >
+            <div key={`${r.name}-${r.sub}`} className={`grid ${COLS} items-center gap-3 text-[12px]`}>
               <div className="leading-tight min-w-0">
-                <span className="block sm:inline truncate text-foreground">{r.name}</span>{' '}
-                <span className="block sm:inline truncate text-[11px] sm:text-[12px] text-muted-foreground">{r.sub}</span>
+                <span className="block truncate text-foreground">{r.name}</span>
+                <span className="block text-[11px] text-muted-foreground sm:truncate">
+                  {r.sub} · <span className="num">{r.fit[i]}% fit</span>
+                </span>
               </div>
               <div className="relative self-stretch min-h-[18px]">
                 {[25, 50, 75].map((position) => (
                   <div
                     key={position}
-                    className="absolute -inset-y-[3px] border-l border-border/70"
+                    className="absolute inset-y-0 border-l border-border/70"
                     style={{ left: `${position}%` }}
                     aria-hidden="true"
                   />
                 ))}
                 <div
                   className={`absolute top-1/2 -translate-y-1/2 h-[15px] left-0 rounded-[2px] transition-[width] duration-500 ${
-                    r.ref ? 'bg-muted-foreground/60' : over ? 'border border-foreground text-foreground' : 'bg-foreground'
+                    r.ref ? 'bg-muted-foreground/60' : 'bg-foreground'
                   }`}
-                  style={{
-                    width: `${Math.max(0.4, (v / SCALE_MAX) * 100)}%`,
-                    backgroundImage: over ? HATCH : undefined,
-                  }}
+                  style={{ width: `${Math.max(0.4, (v / SCALE_MAX) * 100)}%` }}
                   aria-hidden="true"
                 />
               </div>
-              <div className={`num text-right whitespace-nowrap ${over ? 'text-foreground font-semibold' : 'text-foreground'}`}>
+              <div className="num text-right whitespace-nowrap leading-tight text-foreground">
                 {fmtGb(v)}
+                <span className="block text-[10.5px] text-muted-foreground">{r.ref ? 'baseline' : `+${fmtGb(v - base)} (${Math.round(((v - base) / base) * 100)}%)`}</span>
               </div>
             </div>
           );
         })}
-      </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-2">
-          <i className="inline-block h-3 w-5 rounded-[2px] border border-muted-foreground/60 bg-muted-foreground/60" aria-hidden="true" />
-          ECDSA baseline
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <i className="inline-block h-3 w-5 rounded-[2px] border border-foreground text-foreground" style={{ backgroundImage: HATCH }} aria-hidden="true" />
-          PQ estimate; hatching means the gas target binds
-        </span>
       </div>
     </ChartPanel>
   );

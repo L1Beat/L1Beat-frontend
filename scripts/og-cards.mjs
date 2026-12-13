@@ -207,21 +207,20 @@ function perpsArt() {
   return `${grid()}<path d="${up}" fill="#3987e5" fill-opacity="0.8"/><path d="${dn}" fill="#d95926" fill-opacity="0.8"/><line x1="${CX}" x2="${CX + CW}" y1="${mid}" y2="${mid}" stroke="#ffffff" stroke-opacity="0.3"/>`;
 }
 
-// Added C-Chain history per month at Q2 2026 load, by signature scheme: the
-// post's lead chart (src/posts/avalanche-post-quantum-signatures/data.ts).
+// C-Chain archive growth per month at Q2 2026 activity and the 4M gas/s
+// target, by signature scheme: the post's lead chart
+// (src/posts/avalanche-post-quantum-signatures/data.ts, HERO_ROWS).
 function pqcArt() {
-  const rows = [['ECDSA today', 5.1, 'ref'], ['Falcon-512, state', 49], ['Falcon-512, in tx', 118], ['ML-DSA-44, state', 187], ['ML-DSA-44, in tx', 289], ['ML-DSA-65, in tx', 409], ['SLH-DSA-128s', 616]];
-  const max = 700 * 1.12, LW = 205, bx = CX + LW, bw = CW - LW, rh = CH / rows.length;
-  const ceil = bx + (413 / max) * bw;
+  const rows = [['No PQ (ECDSA)', 490, 'ref'], ['Falcon-512, registered', 507], ['ML-DSA-44, smart wallet', 546], ['ML-DSA-44, key sent', 577], ['ML-DSA-65, key sent', 597], ['SLH-DSA-128s', 637]];
+  const max = 700, LW = 250, bx = CX + LW, bw = CW - LW - 60, rh = CH / rows.length;
   let out = '';
-  out += `<rect x="${ceil}" y="${CY - 12}" width="${CX + CW - ceil}" height="${CH + 18}" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.35" stroke-dasharray="5 5"/>`;
   rows.forEach(([name, v, kind], i) => {
     const y = CY + i * rh + rh * 0.2, h = rh * 0.6, w = Math.max(3, (v / max) * bw);
     out += `<text x="${CX}" y="${y + h * 0.72}" font-family="IBM Plex Mono" font-size="16" fill="#a1a1aa">${name}</text>`;
     out += `<rect x="${bx}" y="${y}" width="${w}" height="${h}" rx="2" fill="${kind === 'ref' ? '#71717a' : '#e5e7eb'}"/>`;
     out += `<text x="${bx + w + 10}" y="${y + h * 0.72}" font-family="IBM Plex Mono" font-size="16" fill="#f4f4f5">${v}</text>`;
   });
-  out += `<text x="${CX + CW}" y="${CY + CH + 34}" text-anchor="end" font-family="IBM Plex Mono" font-size="15" fill="#71717a">Added GB/month at Q2 2026 load · dashed: gas-target ceiling</text>`;
+  out += `<text x="${CX + CW}" y="${CY + CH + 34}" text-anchor="end" font-family="IBM Plex Mono" font-size="15" fill="#71717a">Archive GB/month at Q2 2026 activity, 4M gas/s target</text>`;
   return out;
 }
 const PULSE = `<path d="M 4 24 L 10 24 L 14 16 L 18 32 L 22 20 L 26 28 L 30 24 L 34 24 L 38 16 L 42 32 L 44 24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -246,7 +245,7 @@ const CARDS = [
   { file: 'acps', path: '/acps', title: 'Avalanche Community Proposals', sub: 'Every ACP from draft to activation.', art: rows() },
   { file: 'api', path: '/api', title: 'API playground', sub: 'Query the L1Beat REST and WebSocket API from the browser. No key needed.', art: code() },
   { file: 'blog', path: '/blog', title: 'Research and notes', sub: 'Research built on L1Beat data, and notes from across the Avalanche ecosystem.', art: pulseArt() },
-  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'Post-quantum signatures bloat bytes, not databases', sub: 'A typical transaction grows 3–26×, but the gas target caps how fast bytes reach an Avalanche node.', art: pqcArt() },
+  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'PQ signatures bloat transactions far more than archives', sub: 'A typical transaction grows 3–26×, but at today’s gas target archive growth rises by at most a third.', art: pqcArt() },
   { file: 'services', path: '/services', title: 'Services', sub: 'Nodes, archive RPC, indexing and APIs for Avalanche L1 teams.', art: network() },
   { file: 'brand', path: '/brand', title: 'Brand guidelines', sub: 'The L1Beat logo, colours, type and downloadable assets.', art: pulseArt() },
   // The fallback for any page without a card of its own.

@@ -1046,6 +1046,16 @@
   .report-callout p:last-child {
     @apply mb-0;
   }
+  /* Collapsed technical notes, e.g. under the simulator. */
+  .report-prose details.report-more {
+    @apply mt-4 border-t border-border pt-3;
+  }
+  .report-prose details.report-more > summary {
+    @apply cursor-pointer select-none text-[12px] font-medium text-muted-foreground hover:text-foreground;
+  }
+  .report-prose details.report-more[open] > summary {
+    @apply mb-2 text-foreground;
+  }
   .report-note {
     @apply text-[13px] leading-relaxed text-foreground/75 -mt-1 mb-5 max-w-[90ch];
   }
@@ -1072,12 +1082,25 @@
     .report-prose table.stack tr {
       @apply grid py-3 border-b border-border;
     }
+    /* The label floats left at a fixed share and the value flows beside it,
+       so long names, long values and values mixing text, links and code all
+       wrap instead of crowding each other or running off the card. */
     .report-prose table.stack td {
-      @apply flex justify-between gap-3 border-0 py-0.5 px-0 text-right;
+      @apply block border-0 py-0.5 px-0 text-right whitespace-normal [overflow-wrap:anywhere];
+    }
+    .report-prose table.stack td::after {
+      content: '';
+      @apply block clear-both;
+    }
+    .report-prose table.stack td.group {
+      @apply text-left pt-3;
+    }
+    .report-prose table.stack td.group::before {
+      content: none;
     }
     .report-prose table.stack td::before {
       content: attr(data-l);
-      @apply text-muted-foreground text-left font-sans font-normal;
+      @apply float-left w-[42%] pr-3 text-muted-foreground text-left font-sans font-normal [overflow-wrap:normal];
     }
     .report-prose table.stack td:first-child {
       @apply font-semibold justify-start text-left;

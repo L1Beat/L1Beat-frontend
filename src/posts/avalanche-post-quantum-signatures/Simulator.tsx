@@ -76,7 +76,7 @@ export function Simulator() {
           }}
         />
         <Range
-          label="Classical gas per tx"
+          label="Gas per tx, before PQ"
           value={inputs.gpt}
           min={21}
           max={500}
@@ -135,14 +135,14 @@ export function Simulator() {
           <div className="grid gap-2 pt-2">
             <NumberField label="Archive size at start, TB" value={inputs.archiveTb} step={0.5} onChange={(v) => set('archiveTb', v)} />
             <NumberField label="Pruned size at start, TB" value={inputs.prunedTb} step={0.1} onChange={(v) => set('prunedTb', v)} />
-            <NumberField label="Mean classical tx size, bytes" value={inputs.b0} step={10} onChange={(v) => set('b0', v)} />
+            <NumberField label="Mean tx size before PQ, bytes" value={inputs.b0} step={10} onChange={(v) => set('b0', v)} />
             <NumberField label="Receipts per tx, bytes" value={inputs.rc} step={10} onChange={(v) => set('rc', v)} />
             <NumberField label="Active senders who would register keys, M" value={inputs.senders} step={0.1} onChange={(v) => set('senders', v)} />
-            <NumberField label="Archive trie growth at 4M gas/s, GB/mo per M gas/s" value={inputs.trieGbPerMgas} step={1} onChange={(v) => set('trieGbPerMgas', v)} />
+            <NumberField label="Archive state-history growth at 4M gas/s, GB/mo per M gas/s" value={inputs.trieGbPerMgas} step={1} onChange={(v) => set('trieGbPerMgas', v)} />
             <NumberField label="Pruned state growth at 4M gas/s, GB/mo per M gas/s" value={inputs.prunedGbPerMgas} step={1} onChange={(v) => set('prunedGbPerMgas', v)} />
             <NumberField label="Block headers, GB/mo" value={inputs.headersGb} step={0.5} onChange={(v) => set('headersGb', v)} />
-            <NumberField label="State overhead per stored key, ×" value={inputs.keyOverhead} step={0.1} onChange={(v) => set('keyOverhead', v)} />
-            <NumberField label="Trie growth elasticity to gas" value={inputs.trieElasticity} step={0.05} min={0.1} onChange={(v) => set('trieElasticity', v)} />
+            <NumberField label="Storage overhead per registered key, ×" value={inputs.keyOverhead} step={0.1} onChange={(v) => set('keyOverhead', v)} />
+            <NumberField label="How growth scales with activity (elasticity)" value={inputs.trieElasticity} step={0.05} min={0.1} onChange={(v) => set('trieElasticity', v)} />
             <button
               type="button"
               onClick={resetAssumptions}
@@ -161,7 +161,7 @@ export function Simulator() {
           <Kpi value={`${Math.round(es.share * 100)}%`} label={`of demand served at ${inputs.target}M gas/s (${Math.round(bs.share * 100)}% without PQ)`} />
           <Kpi
             value={`${r.pq.archive[HORIZON].toFixed(1)} / ${r.pq.pruned[HORIZON].toFixed(1)}`}
-            label={`TB archive / pruned after 3 years (ranges ${B.archive[0][HORIZON].toFixed(1)}–${B.archive[1][HORIZON].toFixed(1)} / ${B.pruned[0][HORIZON].toFixed(1)}–${B.pruned[1][HORIZON].toFixed(1)}; ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)} without PQ)`}
+            label={`TB after 3 years, archive / pruned. Without PQ: ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)}. Ranges: ${B.archive[0][HORIZON].toFixed(1)}–${B.archive[1][HORIZON].toFixed(1)} / ${B.pruned[0][HORIZON].toFixed(1)}–${B.pruned[1][HORIZON].toFixed(1)}`}
           />
         </dl>
 
