@@ -1,2 +1,2 @@
 // Generated from the PQC research artifact by scripts/convert-pqc-report.py.
-export const FOOTER = 'Research compiled 10–13 December 2026 from L1Beat data, public documentation, live RPC samples, academic papers and Ava Labs\' 7 December 2026 announcement. Estimates marked "our arithmetic" or "researchers\' model" are not from a published source.';
+export const FOOTER = 'Research compiled 10–14 December 2026 from L1Beat data, public documentation, live RPC samples, academic papers and Ava Labs\' 7 December 2026 announcement. Estimates marked "our arithmetic" or "researchers\' model" are not from a published source.';

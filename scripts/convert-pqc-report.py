@@ -6,6 +6,8 @@ Usage: python3 scripts/convert-pqc-report.py <artifact index.html> \
 The artifact HTML is data: only known structural classes are mapped, scripts
 and inline handlers are dropped.
 """
+import html as htmllib
+import json
 import re
 import sys
 
@@ -35,6 +37,8 @@ WORDING = [
      'C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "L1Beat data" come from our own archive node and database, queried 10 December 2026.'),
     ("from our Icicle indexer (api.l1beat.io),", "from L1Beat data,"),
     # 1797190367-ae53 wording (report renamed Icicle to "L1Beat data").
+    ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026,',
+     'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026,'),
     ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026;',
      'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026;'),
     ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026.',
@@ -200,8 +204,42 @@ _ids = [s for s, _ in sections]
 if "simulate" in _ids and "growth" in _ids:
     _sim = sections.pop(_ids.index("simulate"))
     sections.insert([s for s, _ in sections].index("growth") + 1, _sim)
+TERM_RE = re.compile(r'<span class="term" tabindex="0" data-tip="([^"]*)">(.*?)</span>', re.S)
+
+
+def rewrap_terms(jsx: str, terms) -> str:
+    """Put glossary tooltips back on, in order, skipping text inside tags."""
+    pos = 0
+    for text, tip in terms:
+        i = pos
+        while True:
+            i = jsx.find(text, i)
+            if i < 0:
+                sys.exit(f"Glossary term not found after wording rules: {text!r}")
+            # Skip text inside a tag, and the places the report never marks:
+            # links, code, headings, bold lead-ins, table headers, buttons, SVG,
+            # and the glossary's own term names (in italics).
+            inside_tag = jsx.rfind('<', 0, i) > jsx.rfind('>', 0, i)
+            if inside_tag or any(
+                max(jsx.rfind(f'<{t}>', 0, i), jsx.rfind(f'<{t} ', 0, i)) > jsx.rfind(f'</{t}>', 0, i)
+                for t in ('a', 'code', 'b', 'i', 'strong', 'th', 'h2', 'h3', 'h4', 'button', 'svg', 'summary')
+            ):
+                i += len(text)
+                continue
+            break
+        tag = f'<Term tip={{{json.dumps(htmllib.unescape(tip), ensure_ascii=False)}}}>{text}</Term>'
+        jsx = jsx[:i] + tag + jsx[i + len(text):]
+        pos = i + len(tag)
+    return jsx
+
+
 nav = []
+term_count = 0
 for sid, body in sections:
+    # Tooltip markup splits phrases the wording rules match, so take it off
+    # first and put it back on after.
+    terms = [(m.group(2), m.group(1)) for m in TERM_RE.finditer(body)]
+    body = TERM_RE.sub(r'\2', body)
     for a, b in WORDING:
         body = body.replace(a, b)
     title_m = re.search(r"<h2>(.*?)</h2>", body, re.S)
@@ -209,12 +247,14 @@ for sid, body in sections:
     body = body.replace(title_m.group(0), "", 1)
     if sid == "simulate":
         body = re.sub(r'<div class="sim">.*?(?=<p class="note">Model:|<div class="cols">)', "<Simulator />\n  ", body, count=1, flags=re.S)
-    jsx = to_jsx(body).strip()
+    jsx = rewrap_terms(to_jsx(body).strip(), terms)
+    term_count += len(terms)
     title = title.replace("&amp;", "&")
     # The simulator needs the full width, so its title stays on top.
     wide = (' wide' if sid in WIDE_SECTIONS else '') + (' flow' if sid in FLOW_SECTIONS else '')
     out.append(f'      <ReportSection id="{sid}" title={{{title!r}}}{wide}>\n        {jsx}\n      </ReportSection>')
 
+footer = TERM_RE.sub(r'\2', footer)
 for a, b in WORDING:
     footer = footer.replace(a, b)
 footer_text = re.sub(r"<[^>]+>", "", footer).strip()
@@ -224,6 +264,7 @@ tsx = f"""// Generated from the PQC research artifact by scripts/convert-pqc-rep
 import {{ ReportSection }} from '../../components/report/Report';
 import {{ Simulator }} from './Simulator';
 import {{ GrowthTableBody }} from './GrowthTable';
+import {{ Term }} from '../../components/report/Term';
 
 export function Sections() {{
   return (
@@ -242,4 +283,4 @@ open(sys.argv[3], "w", encoding="utf-8").write(
     "// Generated from the PQC research artifact by scripts/convert-pqc-report.py.\n"
     f"export const FOOTER = {footer_text!r};\n"
 )
-print("sections:", [s for s, _ in sections])
+print("sections:", [s for s, _ in sections], "terms:", term_count)

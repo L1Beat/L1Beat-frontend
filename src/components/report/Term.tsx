@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+const MAX_W = 288;
+const GAP = 6;
+const EDGE = 8;
+
+/**
+ * A glossary term: dotted underline, with its definition on hover, focus or
+ * tap. Escape or a tap elsewhere closes it.
+ */
+export function Term({ tip, children }: { tip: string; children: ReactNode }) {
+  const id = useId();
+  const ref = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+
+  const place = useCallback(() => {
+    const el = ref.current;
+    const t = tipRef.current;
+    if (!el || !t) return;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(MAX_W, window.innerWidth - EDGE * 2);
+    const h = t.offsetHeight;
+    const left = Math.max(EDGE, Math.min(r.left, window.innerWidth - w - EDGE));
+    // Below the term unless that would run off the bottom of the screen.
+    const below = r.bottom + GAP;
+    const top = below + h > window.innerHeight - EDGE && r.top - GAP - h > EDGE ? r.top - GAP - h : below;
+    setPos({ left, top });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (open) place();
+  }, [open, place]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onMove = () => setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('scroll', onMove, { passive: true, capture: true });
+    window.addEventListener('resize', onMove);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('scroll', onMove, { capture: true });
+      window.removeEventListener('resize', onMove);
+    };
+  }, [open]);
+
+  return (
+    <span
+      ref={ref}
+      tabIndex={0}
+      aria-describedby={open ? id : undefined}
+      className="cursor-help underline decoration-dotted decoration-muted-foreground underline-offset-[3px] focus:outline-none focus-visible:rounded-[2px] focus-visible:ring-1 focus-visible:ring-foreground/40"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onClick={() => setOpen(true)}
+    >
+      {children}
+      {open &&
+        createPortal(
+          <div
+            ref={tipRef}
+            id={id}
+            role="tooltip"
+            className="pointer-events-none fixed z-50 rounded border border-border bg-card px-2.5 py-1.5 text-[12px] leading-snug text-foreground shadow-md"
+            style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: 'max-content', maxWidth: Math.min(MAX_W, window.innerWidth - EDGE * 2) }}
+          >
+            {tip}
+          </div>,
+          document.body,
+        )}
+    </span>
+  );
+}
