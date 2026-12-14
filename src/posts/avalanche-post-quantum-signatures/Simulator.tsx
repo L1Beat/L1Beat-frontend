@@ -201,7 +201,8 @@ export function Simulator() {
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-foreground mb-2">What moves this result most</h3>
+            <h3 className="text-[13px] font-semibold text-foreground">What moves this result most</h3>
+            <p className="mt-0.5 mb-3 text-[12px] text-muted-foreground">Each bar moves one input across its range, others held fixed.</p>
             <SwingChart swings={r.swings.filter((x) => Math.abs(x.hi - x.lo) >= 0.5).slice(0, 5)} base={(k) => es[k]} />
           </div>
         </div>
@@ -448,25 +449,48 @@ const MIX = [
  * One input at a time, from the low to the high end of its range: how far
  * monthly growth moves from the value shown above (the centre line).
  */
-function SwingChart({ swings, base }: { swings: { name: string; k: 'ga' | 'gp'; lo: number; hi: number; range: string }[]; base: (k: 'ga' | 'gp') => number }) {
-  const dev = (v: number, k: 'ga' | 'gp') => (base(k) > 0 ? (v - base(k)) / base(k) : 0);
-  const worst = Math.max(0.1, ...swings.flatMap((x) => [Math.abs(dev(x.lo, x.k)), Math.abs(dev(x.hi, x.k))]));
-  const scale = Math.ceil(worst * 10) / 10;
-  const at = (v: number, k: 'ga' | 'gp') => `${(50 + (dev(v, k) / scale) * 50).toFixed(2)}%`;
+type SwingRow = { name: string; k: 'ga' | 'gp'; lo: number; hi: number; range: string };
+
+const SWING_GROUPS: { k: 'ga' | 'gp'; title: string }[] = [
+  { k: 'ga', title: 'Archive node growth' },
+  { k: 'gp', title: 'Pruned node growth' },
+];
+
+// Rows move different outputs (archive or pruned growth), so each output gets
+// its own group, centre line and scale. Order inside a group stays biggest
+// swing first.
+function SwingChart({ swings, base }: { swings: SwingRow[]; base: (k: 'ga' | 'gp') => number }) {
   return (
-    <div className="text-[12px]">
-      <div className="grid gap-2">
-        {swings.map((x) => {
+    <div className="grid gap-5 text-[12px]">
+      {SWING_GROUPS.map(({ k, title }) => {
+        const rows = swings.filter((x) => x.k === k);
+        return rows.length ? <SwingGroup key={k} title={title} rows={rows} shown={base(k)} /> : null;
+      })}
+    </div>
+  );
+}
+
+function SwingGroup({ title, rows, shown }: { title: string; rows: SwingRow[]; shown: number }) {
+  const dev = (v: number) => (shown > 0 ? (v - shown) / shown : 0);
+  const worst = Math.max(0.1, ...rows.flatMap((x) => [Math.abs(dev(x.lo)), Math.abs(dev(x.hi))]));
+  const scale = Math.ceil(worst * 10) / 10;
+  const at = (v: number) => `${(50 + (dev(v) / scale) * 50).toFixed(2)}%`;
+  const cols = 'grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem] gap-3';
+  return (
+    <div>
+      <div className="mb-2 text-[11px] uppercase tracking-wider text-muted-foreground">{title}</div>
+      <div className="grid gap-2.5">
+        {rows.map((x) => {
           const lo = Math.min(x.lo, x.hi);
           const hi = Math.max(x.lo, x.hi);
           return (
-            <div key={x.name} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_4.5rem] gap-3 items-center">
-              <div className="min-w-0 leading-tight">
-                <div className="truncate text-foreground">{x.name}</div>
-                <div className="num text-[10.5px] text-muted-foreground truncate">{x.range}</div>
+            <div key={x.name} className={`${cols} items-center`}>
+              <div className="min-w-0 leading-snug">
+                <div className="text-foreground text-pretty">{x.name}</div>
+                <div className="num text-[10.5px] text-muted-foreground">{x.range}</div>
               </div>
               <div className="relative h-[14px] bg-muted rounded-[2px]">
-                <i className="absolute inset-y-0 bg-foreground/70 rounded-[2px]" style={{ left: at(lo, x.k), width: `calc(${at(hi, x.k)} - ${at(lo, x.k)})` }} />
+                <i className="absolute inset-y-0 bg-foreground/70 rounded-[2px]" style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} />
                 <i className="absolute -inset-y-1 left-1/2 w-px bg-foreground" aria-hidden="true" />
               </div>
               <div className="num text-right text-foreground whitespace-nowrap">
@@ -476,12 +500,14 @@ function SwingChart({ swings, base }: { swings: { name: string; k: 'ga' | 'gp'; 
           );
         })}
       </div>
-      <div className="mt-1.5 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_4.5rem] gap-3 text-[10.5px] text-muted-foreground">
+      <div className={`mt-1.5 ${cols} text-[10.5px] text-muted-foreground`}>
         <span />
-        <span className="num flex justify-between">
-          <span>−{Math.round(scale * 100)}%</span>
-          <span className="hidden sm:inline">shown value</span>
-          <span>+{Math.round(scale * 100)}%</span>
+        <span className="num">
+          <span className="flex justify-between">
+            <span>−{Math.round(scale * 100)}%</span>
+            <span>+{Math.round(scale * 100)}%</span>
+          </span>
+          <span className="block text-center whitespace-nowrap text-foreground">shown: {fmtG(shown)} GB/month</span>
         </span>
         <span className="text-right">GB/month</span>
       </div>
