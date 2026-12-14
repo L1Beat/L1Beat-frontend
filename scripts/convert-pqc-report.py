@@ -35,6 +35,8 @@ WORDING = [
      'C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "L1Beat data" come from our own archive node and database, queried 10 December 2026.'),
     ("from our Icicle indexer (api.l1beat.io),", "from L1Beat data,"),
     # 1797190367-ae53 wording (report renamed Icicle to "L1Beat data").
+    ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026;',
+     'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026;'),
     ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026.',
      'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
     ("Our indexer (L1Beat data); query definitions are part of the validation package. Anyone with an archive node or a public indexer can re-run equivalent queries",
