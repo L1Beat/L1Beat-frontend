@@ -197,7 +197,7 @@ export function ReportSection({
           {index >= 0 && <span className="num text-[11.5px] font-normal">{String(index + 1).padStart(2, '0')}</span>}
           {showLabel && label}
         </div>
-        <h2 className="mt-1 text-[20px] sm:text-[24px] leading-tight font-semibold tracking-tight text-foreground max-w-4xl text-balance">
+        <h2 className="mt-1 text-[20px] sm:text-[24px] leading-tight font-semibold tracking-tight text-foreground text-pretty">
           {title}
         </h2>
       </header>

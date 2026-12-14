@@ -1025,7 +1025,13 @@
     @apply bg-accent/60;
   }
   .report-flow {
-    @apply lg:columns-2 lg:gap-x-10;
+    @apply min-[900px]:columns-2 min-[900px]:gap-x-12;
+  }
+  /* A section's lead and an h3's intro span the full width, in two columns
+     on wide screens, so every section opens the same way. */
+  .report-prose:not(.report-flow) > p:first-child,
+  .report-prose:not(.report-flow) > h3 + p {
+    @apply max-w-none min-[900px]:columns-2 min-[900px]:gap-x-12;
   }
   .report-flow p,
   .report-flow ul {
@@ -1034,8 +1040,14 @@
   .report-flow li {
     @apply break-inside-avoid;
   }
+  /* Two equal, top-aligned columns across the full width. */
   .report-cols {
-    @apply grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-1;
+    @apply grid grid-cols-1 min-[900px]:grid-cols-2 gap-x-12 gap-y-1 items-start;
+  }
+  /* Both columns start level, even when one opens with a callout. */
+  .report-prose .report-cols > *,
+  .report-prose .report-cols > * > :first-child {
+    @apply mt-0;
   }
   .report-callout {
     @apply my-5 border-l-2 border-foreground bg-muted/40 px-4 py-3 rounded-r-md;
