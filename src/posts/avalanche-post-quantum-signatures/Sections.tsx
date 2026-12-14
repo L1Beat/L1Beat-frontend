@@ -128,7 +128,7 @@ export function Sections() {
   </div>
       </ReportSection>
       <ReportSection id="growth" title={"At today's gas target, PQ adds little to archive growth but nearly doubles pruned-node growth"}>
-        <p>Post-quantum signatures add gas to every transaction. At a fixed gas target that means fewer transactions fit, not more bytes on disk. For an archive node, the disk grows a lot only if validators raise the target so that everyone still fits. A pruned node is different: it keeps little history, so nothing offsets the signature bytes it stores, and its growth rises steeply either way. The table shows C-Chain growth for both from the simulator above, assuming <b>every user switches to ML-DSA-44</b> (an upper bound; under Ava Labs' opt-in design the extra scales with the share that switches).</p>
+        <p>Post-quantum signatures add gas to every transaction. At a fixed gas target that means fewer transactions fit, not more bytes on disk. For an archive node, the disk grows a lot only if validators raise the target so that everyone still fits. A pruned node is different: it keeps little history, so nothing offsets the signature bytes it stores, and its growth rises steeply either way. The table shows C-Chain growth for both from the simulator below, assuming <b>every user switches to ML-DSA-44</b> (an upper bound; under Ava Labs' opt-in design the extra scales with the share that switches).</p>
   <div className="overflow-x-auto"><table className="stack">
     <thead><tr><th>Growth, GB/month</th><th className="n">Without PQ</th><th className="n">ML-DSA-44, smart wallet</th><th className="n">ML-DSA-44, key sent</th><th className="n">Transactions that fit</th></tr></thead>
     <tbody>

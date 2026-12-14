@@ -43,6 +43,8 @@ WORDING = [
     # Reproduce table, tiered version.
     ("Our indexer (L1Beat data). Anyone with an archive node or a public indexer can re-run equivalent queries; ours will be published with the package",
      "L1Beat's database. Anyone with an archive node or a public data provider can re-run equivalent queries; ours will be published with the package"),
+    # The blog puts the simulator after DB growth (see the section reorder below).
+    ("C-Chain growth for both from the simulator above,", "C-Chain growth for both from the simulator below,"),
     ("Our indexer shows", "Our data shows"),
     ("(Icicle indexer)", "(L1Beat data)"),
     ("is not supported by the indexer", "is not supported by our data"),

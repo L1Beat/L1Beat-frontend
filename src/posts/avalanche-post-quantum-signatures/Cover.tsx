@@ -32,20 +32,23 @@ export default function Cover({ compact = false }: { compact?: boolean }) {
           return (
             <div
               key={`${r.name}-${r.sub}`}
-              className="relative grid grid-cols-[var(--lw)_minmax(0,1fr)] items-center gap-3"
+              className="relative grid grid-cols-[var(--lw)_minmax(0,1fr)_auto] items-center gap-3"
             >
               <span className="num truncate text-[11px] text-muted-foreground">
                 {r.name}
                 {r.ref ? '' : `, ${r.sub.startsWith('smart') ? 'smart wallet' : r.sub.replace('key ', '')}`}
               </span>
+              {/* The bar gets its own track, so its length never depends on the labels beside it. */}
               <div className="relative self-stretch flex items-center">
                 <div
-                  className={`relative h-3 sm:h-4 rounded-[2px] ${r.ref ? 'bg-muted-foreground/60' : 'bg-foreground'}`}
+                  className={`h-3 sm:h-4 rounded-[2px] ${r.ref ? 'bg-muted-foreground/60' : 'bg-foreground'}`}
                   style={{ width: `${Math.max(0.6, (v / max) * 100)}%` }}
                 />
-                <span className="num relative ml-2 text-[11px] text-foreground">{fmtGb(v)}</span>
-                <span className="num relative ml-1.5 text-[10.5px] text-muted-foreground">{r.fit[Q2]}% fit</span>
               </div>
+              <span className="num whitespace-nowrap text-right text-[11px] text-foreground">
+                {fmtGb(v)}
+                <span className="ml-1.5 text-[10.5px] text-muted-foreground">{r.fit[Q2]}% fit</span>
+              </span>
             </div>
           );
         })}
