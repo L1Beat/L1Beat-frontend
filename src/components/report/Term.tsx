@@ -8,7 +8,9 @@ const EDGE = 8;
 
 /**
  * A glossary term: dotted underline, with its definition on hover, focus or
- * tap. Escape or a tap elsewhere closes it.
+ * tap. Escape or a tap elsewhere closes it; scrolling moves it with the term.
+ * The definition is always linked through a hidden copy, so screen readers
+ * get it when focus lands, before the visible tooltip opens.
  */
 export function Term({ tip, children }: { tip: string; children: ReactNode }) {
   const id = useId();
@@ -41,7 +43,9 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
     const onDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onMove = () => setOpen(false);
+    // Follow the term rather than close: focusing or tapping a term can
+    // scroll it into view, and a phone tap can resize the visual viewport.
+    const onMove = () => place();
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
     window.addEventListener('scroll', onMove, { passive: true, capture: true });
@@ -52,27 +56,33 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
       window.removeEventListener('scroll', onMove, { capture: true });
       window.removeEventListener('resize', onMove);
     };
-  }, [open]);
+  }, [open, place]);
 
   return (
     <span
       ref={ref}
       tabIndex={0}
-      aria-describedby={open ? id : undefined}
+      aria-describedby={id}
       className="cursor-help underline decoration-dotted decoration-muted-foreground underline-offset-[3px] focus:outline-none focus-visible:rounded-[2px] focus-visible:ring-1 focus-visible:ring-foreground/40"
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={() => {
+        // Keep it open while the term still has keyboard focus.
+        if (document.activeElement !== ref.current) setOpen(false);
+      }}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
       onClick={() => setOpen(true)}
     >
       {children}
+      <span id={id} hidden>
+        {tip}
+      </span>
       {open &&
         createPortal(
           <div
             ref={tipRef}
-            id={id}
             role="tooltip"
+            aria-hidden="true"
             className="pointer-events-none fixed z-50 rounded border border-border bg-card px-2.5 py-1.5 text-[12px] leading-snug text-foreground shadow-md"
             style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: 'max-content', maxWidth: Math.min(MAX_W, window.innerWidth - EDGE * 2) }}
           >
