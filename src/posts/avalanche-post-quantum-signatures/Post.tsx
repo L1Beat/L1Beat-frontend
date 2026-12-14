@@ -14,9 +14,16 @@ export default function Post() {
       meta={meta}
       figures={[
         // One line each; the details and ranges are in Key findings and Per-tx size.
-        { value: '3–26×', label: 'larger median C-Chain transaction' },
-        { value: '14–29%', label: "of ECDSA's transfer throughput, with ML-DSA-44" },
-        { value: '+20–45%', label: 'larger archive today if all past transactions had used ML-DSA-44' },
+        {
+          value: '3–26×',
+          label: (
+            <>
+              larger median C-Chain transaction (<a href="#tx">Per-tx size</a>)
+            </>
+          ),
+        },
+        { value: '14–29%', label: "of ECDSA's simple-transfer throughput, with ML-DSA-44" },
+        { value: '+20–45%', label: 'larger archive today, had all past transactions used ML-DSA-44' },
         { value: '66%', label: 'of C-Chain AVAX sits behind already exposed public keys' },
       ]}
       lead={<LeadChart />}
