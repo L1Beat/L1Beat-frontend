@@ -86,10 +86,11 @@ export function Report({
         All articles
       </Link>
 
-      {/* Like the hero of a data page: on wide screens the header fills the
-          first screen, with the section bar sitting at the fold. */}
-      <header className="mt-3 flex flex-col border-y border-border lg:min-h-[calc(100svh-9rem)]">
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:items-center">
+      {/* Like the hero of a data page: title and lead on the left, the lead
+          chart and headline numbers on the right. It ends where its content
+          does, so there is no empty band above the section bar. */}
+      <header className="mt-3 flex flex-col border-y border-border">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 py-6 lg:py-8 lg:pr-10 flex flex-col gap-4">
             <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
               <span>{formatPostDate(meta.publishedAt)}</span>
@@ -114,11 +115,12 @@ export function Report({
               <ShareButton title={meta.title} slug={meta.slug} />
             </div>
           </div>
-          <div className="lg:col-span-7 py-6 lg:py-8 lg:pl-10 lg:border-l lg:border-border border-t border-border lg:border-t-0 min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-center">
+          <div className="lg:col-span-7 py-6 lg:py-8 lg:pl-10 lg:border-l lg:border-border border-t border-border lg:border-t-0 min-w-0 lg:self-stretch">
             {lead}
+            {/* The headline numbers sit under the chart, so the right column has no empty band. */}
+            <ReportFigures items={figures} />
           </div>
         </div>
-        <ReportFigures items={figures} />
       </header>
 
       {sections.length > 0 && <SectionBar sections={sections} active={active} progress={progress} />}
@@ -142,20 +144,20 @@ export function Report({
   );
 }
 
-/** Headline numbers in a strip along the bottom of the hero. */
+/** Headline numbers under the lead chart: four in a row from 900px, 2×2 below. */
 export function ReportFigures({ items }: { items: ReportFigureItem[] }) {
   return (
-    <dl className="grid grid-cols-2 lg:grid-cols-4 border-t border-border">
+    <dl className="mt-5 grid grid-cols-2 min-[900px]:grid-cols-4 border-t border-border">
       {items.map((f, i) => (
         <div
           key={i}
-          className={`py-4 min-w-0 ${i % 2 ? 'pl-4 lg:pl-6' : 'pr-4 lg:pr-6'} ${i > 1 ? 'border-t lg:border-t-0 border-border' : ''} ${i > 0 ? 'lg:pl-6' : ''} ${i % 2 ? 'border-l border-border' : ''} ${i === 2 ? 'lg:border-l' : ''}`}
+          className={`pt-[18px] pb-1 min-w-0 ${i % 2 ? 'pl-4' : 'pr-4'} ${i > 1 ? 'mt-3 min-[900px]:mt-0' : ''} ${i > 0 ? 'min-[900px]:pl-4' : ''}`}
         >
           <dt className="sr-only">{typeof f.label === 'string' ? f.label : `Figure ${i + 1}`}</dt>
-          <dd className="num text-[24px] sm:text-[30px] leading-none font-medium text-foreground whitespace-nowrap">
+          <dd className="num text-[clamp(24px,2.1vw,32px)] leading-none font-medium text-foreground whitespace-nowrap">
             {f.value}
           </dd>
-          <dd className="mt-2 text-[12px] leading-snug text-muted-foreground max-w-[34ch]">{f.label}</dd>
+          <dd className="mt-2 text-[12px] leading-snug text-muted-foreground max-w-[34ch] [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground">{f.label}</dd>
         </div>
       ))}
     </dl>
