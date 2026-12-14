@@ -9,6 +9,10 @@ export interface ParamDef {
   default?: string;
   description: string;
   options?: string[];
+  /** Shown under an enum input when that option is selected. */
+  optionDescriptions?: Record<string, string>;
+  /** Caveats shown prominently under an enum input when that option is selected. */
+  optionNotes?: Record<string, string>;
   placeholder?: string;
   min?: number;
   max?: number;
@@ -924,12 +928,56 @@ export const REST_ENDPOINTS: EndpointDef[] = [
           'icm_sent',
           'icm_received',
           'usdc_volume',
+          'tx_count_calls',
+          'tx_count_short_calls',
+          'gas_limit',
+          'gas_limit_calls',
+          'gas_limit_short_calls',
+          'gas_used_calls',
+          'gas_used_short_calls',
+          'half_limit_txs',
+          'half_limit_calls',
+          'exposed_eoas',
+          'block_count',
+          'block_bytes',
+          'icm_signed_received_primary',
+          'icm_signers_min_primary',
+          'icm_signers_median_primary',
+          'icm_signers_max_primary',
+          'icm_signed_received_l1',
+          'icm_signers_min_l1',
+          'icm_signers_median_l1',
+          'icm_signers_max_l1',
           'cumulative_tx_count',
           'cumulative_addresses',
           'cumulative_contracts',
           'cumulative_deployers',
         ],
         description: 'Metric to retrieve',
+        optionDescriptions: {
+          tx_count: 'Top-level EVM transactions, failed ones included. A sum: add it across periods.',
+          gas_used: 'Gas charged per the receipts, summed. Since Helicon this includes the half-limit minimum. Add it across periods.',
+          gas_limit: 'Gas limits set by senders, summed over all transactions. Padding = gas_limit ÷ gas_used. Add it across periods.',
+          tx_count_calls: 'Transactions with non-empty calldata, contract creations included. It does not check whether the recipient is a contract. Add it across periods.',
+          gas_limit_calls: 'Gas limits of transactions with non-empty calldata, summed. Add it across periods.',
+          gas_used_calls: 'Gas charged on transactions with non-empty calldata, summed. Add it across periods.',
+          tx_count_short_calls: 'Transactions with 1 to 68 bytes of calldata: a selector and up to two arguments, as in ERC-20 transfer or approve. Add it across periods.',
+          gas_limit_short_calls: 'Gas limits of transactions with 1 to 68 bytes of calldata, summed. Add it across periods.',
+          gas_used_short_calls: 'Gas charged on transactions with 1 to 68 bytes of calldata, summed. Add it across periods.',
+          half_limit_txs: 'Transactions charged exactly half their gas limit (±1 for rounding), the floor since Helicon. Earlier matches are coincidental. Share = half_limit_txs ÷ tx_count.',
+          half_limit_calls: 'Transactions with non-empty calldata charged exactly half their gas limit (±1 for rounding). Add it across periods.',
+          exposed_eoas: 'Running total of addresses that have sent at least one transaction, so their public key is on-chain, as of the end of each period. Do not add it across periods.',
+          block_count: 'Blocks in the period. Add it across periods.',
+          block_bytes: 'Size of each block, RLP-encoded header and transactions, summed. Receipts, logs and state are not included. Average block size = block_bytes ÷ block_count. Add it across periods.',
+          icm_signed_received_primary: 'Warp messages delivered to the C-Chain from the P-, X- or C-Chain, so signed by Primary Network validators. Successful transactions only. Add it across periods.',
+          icm_signed_received_l1: 'Warp messages delivered to the C-Chain from an L1, signed by that L1\'s own validators. Successful transactions only. Add it across periods.',
+          icm_signers_min_primary: 'Fewest signers on any one Primary-Network-signed message received in the period. Very low values can be messages whose signature was never checked. Do not add; the min of mins is exact.',
+          icm_signers_median_primary: 'Median signers per Primary-Network-signed message received in the period. A median of medians is not the window median: query a coarser granularity instead.',
+          icm_signers_max_primary: 'Most signers on any one Primary-Network-signed message received in the period. Do not add; the max of maxes is exact.',
+          icm_signers_min_l1: 'Fewest signers on any one L1-signed message received in the period. Very low values can be messages whose signature was never checked. Do not add; the min of mins is exact.',
+          icm_signers_median_l1: 'Median signers per L1-signed message received in the period. A median of medians is not the window median: query a coarser granularity instead.',
+          icm_signers_max_l1: 'Most signers on any one L1-signed message received in the period. Do not add; the max of maxes is exact.',
+        },
       },
       {
         name: 'granularity',
@@ -966,6 +1014,11 @@ export const REST_ENDPOINTS: EndpointDef[] = [
         max: 1000,
         description: 'Number of data points (max 1000)',
       },
+    ],
+    notes: [
+      'Each metric\'s definition, unit and how to combine periods come from the API and show under the metric when you pick it.',
+      'Periods are UTC (weeks start on Sunday) and appear only once complete. A period with nothing to count has no row.',
+      'For a ratio over a window, sum the numerator and the denominator first, then divide. Averaging daily ratios gives a different answer.',
     ],
     suggestedNext: ['metrics-timeseries-list', 'metrics-chain-stats'],
   },
