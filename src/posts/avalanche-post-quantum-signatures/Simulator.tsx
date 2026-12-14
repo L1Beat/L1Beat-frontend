@@ -182,10 +182,10 @@ export function Simulator() {
         />
       </div>
 
-        <div className="lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6 border-t border-border pt-5">
+        <div className="lg:col-span-2 grid grid-cols-1 content-start gap-y-6 border-t border-border pt-5">
           <div>
-            <h3 className="text-[13px] font-semibold text-foreground mb-2">Reading this result</h3>
-          <p className="report-note !mt-0">
+            <h3 className="!mt-0 text-[13px] font-semibold text-foreground mb-2">Reading this result</h3>
+          <p className="report-note !my-0 max-w-[120ch]">
             Projection, not a forecast. {r.scheme.name}, {inputs.adoption}% adoption
             {inputs.placement === 'sw' && !r.fallback ? ', measured smart-wallet costs (wallet logic excluded)' : ''}
             {r.fallback ? '; no smart-wallet measurement for this scheme, so the registered-key model is used' : ''}. Demand {r.demand.toFixed(1)} tx/s; gas
@@ -201,7 +201,7 @@ export function Simulator() {
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-foreground">What moves this result most</h3>
+            <h3 className="!mt-0 text-[13px] font-semibold text-foreground">What moves this result most</h3>
             <p className="mt-0.5 mb-3 text-[12px] text-muted-foreground">Each bar moves one input across its range, others held fixed.</p>
             <SwingChart swings={r.swings.filter((x) => Math.abs(x.hi - x.lo) >= 0.5).slice(0, 5)} base={(k) => es[k]} />
           </div>
@@ -461,7 +461,7 @@ const SWING_GROUPS: { k: 'ga' | 'gp'; title: string }[] = [
 // swing first.
 function SwingChart({ swings, base }: { swings: SwingRow[]; base: (k: 'ga' | 'gp') => number }) {
   return (
-    <div className="grid gap-5 text-[12px]">
+    <div className="grid gap-5 lg:grid-cols-2 lg:gap-x-10 text-[12px]">
       {SWING_GROUPS.map(({ k, title }) => {
         const rows = swings.filter((x) => x.k === k);
         return rows.length ? <SwingGroup key={k} title={title} rows={rows} shown={base(k)} /> : null;
