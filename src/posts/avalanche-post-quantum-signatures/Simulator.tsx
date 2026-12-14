@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { SegmentedControl } from '../../components/instrument';
 import { DEFAULT_ASSUMPTIONS, HORIZON, PRESETS, SCHEMES, defaultInputs, fmtG, runModel } from './model';
@@ -76,7 +76,7 @@ export function Simulator() {
           }}
         />
         <Range
-          label="Classical gas per tx"
+          label="Gas per tx, before PQ"
           value={inputs.gpt}
           min={21}
           max={500}
@@ -135,14 +135,14 @@ export function Simulator() {
           <div className="grid gap-2 pt-2">
             <NumberField label="Archive size at start, TB" value={inputs.archiveTb} step={0.5} onChange={(v) => set('archiveTb', v)} />
             <NumberField label="Pruned size at start, TB" value={inputs.prunedTb} step={0.1} onChange={(v) => set('prunedTb', v)} />
-            <NumberField label="Mean classical tx size, bytes" value={inputs.b0} step={10} onChange={(v) => set('b0', v)} />
+            <NumberField label="Mean tx size before PQ, bytes" value={inputs.b0} step={10} onChange={(v) => set('b0', v)} />
             <NumberField label="Receipts per tx, bytes" value={inputs.rc} step={10} onChange={(v) => set('rc', v)} />
             <NumberField label="Active senders who would register keys, M" value={inputs.senders} step={0.1} onChange={(v) => set('senders', v)} />
-            <NumberField label="Archive trie growth at 4M gas/s, GB/mo per M gas/s" value={inputs.trieGbPerMgas} step={1} onChange={(v) => set('trieGbPerMgas', v)} />
+            <NumberField label="Archive state-history growth at 4M gas/s, GB/mo per M gas/s" value={inputs.trieGbPerMgas} step={1} onChange={(v) => set('trieGbPerMgas', v)} />
             <NumberField label="Pruned state growth at 4M gas/s, GB/mo per M gas/s" value={inputs.prunedGbPerMgas} step={1} onChange={(v) => set('prunedGbPerMgas', v)} />
             <NumberField label="Block headers, GB/mo" value={inputs.headersGb} step={0.5} onChange={(v) => set('headersGb', v)} />
-            <NumberField label="State overhead per stored key, ×" value={inputs.keyOverhead} step={0.1} onChange={(v) => set('keyOverhead', v)} />
-            <NumberField label="Trie growth elasticity to gas" value={inputs.trieElasticity} step={0.05} min={0.1} onChange={(v) => set('trieElasticity', v)} />
+            <NumberField label="Storage overhead per registered key, ×" value={inputs.keyOverhead} step={0.1} onChange={(v) => set('keyOverhead', v)} />
+            <NumberField label="How growth scales with activity (elasticity)" value={inputs.trieElasticity} step={0.05} min={0.1} onChange={(v) => set('trieElasticity', v)} />
             <button
               type="button"
               onClick={resetAssumptions}
@@ -160,8 +160,8 @@ export function Simulator() {
           <Kpi value={fmtG(es.gp)} label={`GB/month pruned growth (range ${fmtG(B.gp[0])}–${fmtG(B.gp[1])}; ${fmtG(bs.gp)} without PQ)`} />
           <Kpi value={`${Math.round(es.share * 100)}%`} label={`of demand served at ${inputs.target}M gas/s (${Math.round(bs.share * 100)}% without PQ)`} />
           <Kpi
-            value={`${r.pq.archive[HORIZON].toFixed(1)} / ${r.pq.pruned[HORIZON].toFixed(1)}`}
-            label={`TB archive / pruned after 3 years (ranges ${B.archive[0][HORIZON].toFixed(1)}–${B.archive[1][HORIZON].toFixed(1)} / ${B.pruned[0][HORIZON].toFixed(1)}–${B.pruned[1][HORIZON].toFixed(1)}; ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)} without PQ)`}
+            value={`${fT(B.archive[0][HORIZON])}–${fT(B.archive[1][HORIZON])} / ${fT(B.pruned[0][HORIZON])}–${fT(B.pruned[1][HORIZON])}`}
+            label={`TB after 3 years, archive / pruned (central ${r.pq.archive[HORIZON].toFixed(1)} / ${r.pq.pruned[HORIZON].toFixed(1)}; without PQ ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)}). A range, because the growth curve is fitted to two data points.`}
           />
         </dl>
 
@@ -208,6 +208,10 @@ export function Simulator() {
     </div>
   );
 }
+
+
+// TB values: whole numbers from 10 up, one decimal below.
+const fT = (v: number) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 
 function Field({ label, show, children }: { label: string; show?: string; children: ReactNode }) {
   return (
@@ -318,7 +322,15 @@ function NumberField({ label, value, step, min, onChange }: { label: string; val
 function Kpi({ value, label }: { value: string; label: string }) {
   return (
     <div className="border-t border-foreground/80 pt-2 min-w-0">
-      <dd className="num text-[22px] sm:text-[26px] leading-none text-foreground whitespace-nowrap">{value}</dd>
+      {/* Long values such as two ranges wrap after the slash, never inside a number. */}
+      <dd className="num text-[22px] sm:text-[26px] leading-tight text-foreground">
+        {value.split(' / ').map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 ? ' / ' : ''}
+            <span className="whitespace-nowrap">{part}</span>
+          </Fragment>
+        ))}
+      </dd>
       <dt className="mt-1.5 text-[11.5px] leading-snug text-muted-foreground">{label}</dt>
     </div>
   );

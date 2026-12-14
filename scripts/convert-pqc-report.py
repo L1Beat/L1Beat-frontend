@@ -19,6 +19,9 @@ WIDE_SECTIONS = {'simulate'}
 FLOW_SECTIONS = {'summary', 'limits'}
 
 WORDING = [
+    # 1797176879-6168 wording ("Which throughput figure is which" table).
+    ("Measured: gas from running Ava Labs' code; padding from Icicle", "Measured: gas from running Ava Labs' code; padding from L1Beat data"),
+    ("Our arithmetic on Icicle's Q2 data", "Our arithmetic on L1Beat's Q2 data"),
     # 1797171620-ae7f wording (readability rewrite).
     ('Figures marked "Icicle" come from our own indexer, queried 10–12 December 2026.',
      'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
@@ -31,6 +34,17 @@ WORDING = [
     ('C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "Icicle" come from our own indexer (api.l1beat.io, archive node plus ClickHouse), queried 10 December 2026.',
      'C-Chain activity, gas, address, P-Chain, ICM, L1 and archive-size figures marked "L1Beat data" come from our own archive node and database, queried 10 December 2026.'),
     ("from our Icicle indexer (api.l1beat.io),", "from L1Beat data,"),
+    # 1797190367-ae53 wording (report renamed Icicle to "L1Beat data").
+    ('Figures marked "L1Beat data" come from our own indexer, queried 10–12 December 2026.',
+     'Figures marked "L1Beat data" come from L1Beat\'s own data, queried 10–12 December 2026.'),
+    ("Our indexer (L1Beat data); query definitions are part of the validation package. Anyone with an archive node or a public indexer can re-run equivalent queries",
+     "L1Beat's database; query definitions are part of the validation package. Anyone with an archive node or a public data provider can re-run equivalent queries"),
+    ("from L1Beat data (our own indexer), public documentation", "from L1Beat data, public documentation"),
+    # Reproduce table, tiered version.
+    ("Our indexer (L1Beat data). Anyone with an archive node or a public indexer can re-run equivalent queries; ours will be published with the package",
+     "L1Beat's database. Anyone with an archive node or a public data provider can re-run equivalent queries; ours will be published with the package"),
+    # The blog puts the simulator after DB growth (see the section reorder below).
+    ("C-Chain growth for both from the simulator above,", "C-Chain growth for both from the simulator below,"),
     ("Our indexer shows", "Our data shows"),
     ("(Icicle indexer)", "(L1Beat data)"),
     ("is not supported by the indexer", "is not supported by our data"),
@@ -41,6 +55,10 @@ WORDING = [
     ("Icicle's measured log payload", "our measured log payload"),
     ("Icicle's transaction mix", "Our transaction data"),
     ("Icicle shows", "Our data shows"),
+    ("As of 10 December 2026, Icicle counts", "As of 10 December 2026, our data counts"),
+    # 1797190205-ce98 wording (simulator notes).
+    ("starting archive are measured from Icicle.", "starting archive are measured from L1Beat data."),
+    ("Receipts use Icicle's measured log payload", "Receipts use L1Beat's measured log payload"),
     ("Icicle counts", "Our data counts"),
     ("from Icicle data", "from L1Beat data"),
     ("Activity levels from Icicle.", "Activity levels from L1Beat data."),
@@ -116,6 +134,10 @@ def stack_labels(html: str) -> str:
             i = [0]
 
             def cell(cm):
+                # A full-width row is a group heading: no column label.
+                if "colspan" in cm.group(1):
+                    attrs = re.sub(r'colspan="(\d+)"', r'colSpan={\1}', cm.group(1))
+                    return f'<td{attrs} className="group">'
                 label = heads[i[0]] if i[0] < len(heads) else ""
                 i[0] += 1
                 return f'<td{cm.group(1)} data-l="{label}">'
@@ -146,6 +168,11 @@ def to_jsx(html: str) -> str:
     html = stack_labels(html)
     html = map_classes(html)
     html = re.sub(r'<tbody id="gtab"></tbody>', "<GrowthTableBody />", html)
+    html = html.replace("<details>", '<details className="report-more">')
+    # The migration diagram's last account box is 165 units wide; in the blog's
+    # font this line runs past it and the SVG edge, so fit it to the box.
+    html = html.replace('<text x="825" y="74">some dApps need ERC-1271;</text>',
+                        '<text x="825" y="74" textLength="145" lengthAdjust="spacingAndGlyphs">some dApps need ERC-1271;</text>')
     html = svg_to_jsx(html)
     html = html.replace("<br>", "<br />")
     html = re.sub(r'<a href="(https?://[^"]+)">', r'<a href="\1" target="_blank" rel="noopener noreferrer">', html)

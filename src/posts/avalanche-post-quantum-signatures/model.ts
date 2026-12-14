@@ -210,16 +210,16 @@ export function runModel(p: Inputs) {
   const teLo = Math.max(0.1, p.trieElasticity - 0.2);
   const teHi = p.trieElasticity + 0.2;
   const teRange = `${teLo.toFixed(2)}–${teHi.toFixed(2)}`;
-  add('Archive trie coefficient', 'ga', { trieGbPerMgas: p.trieGbPerMgas * BAND.kt[0] }, { trieGbPerMgas: p.trieGbPerMgas * BAND.kt[1] },
+  add('How fast archive state history grows', 'ga', { trieGbPerMgas: p.trieGbPerMgas * BAND.kt[0] }, { trieGbPerMgas: p.trieGbPerMgas * BAND.kt[1] },
     `${(p.trieGbPerMgas * BAND.kt[0]).toFixed(0)}–${(p.trieGbPerMgas * BAND.kt[1]).toFixed(0)}`);
-  add('Trie elasticity (archive)', 'ga', { trieElasticity: teLo }, { trieElasticity: teHi }, teRange);
-  add('Pruned state coefficient', 'gp', { prunedGbPerMgas: p.prunedGbPerMgas * BAND.kp[0] }, { prunedGbPerMgas: p.prunedGbPerMgas * BAND.kp[1] },
+  add('How archive growth scales with activity', 'ga', { trieElasticity: teLo }, { trieElasticity: teHi }, teRange);
+  add('How fast pruned-node state grows', 'gp', { prunedGbPerMgas: p.prunedGbPerMgas * BAND.kp[0] }, { prunedGbPerMgas: p.prunedGbPerMgas * BAND.kp[1] },
     `${(p.prunedGbPerMgas * BAND.kp[0]).toFixed(0)}–${(p.prunedGbPerMgas * BAND.kp[1]).toFixed(0)}`);
-  add('Trie elasticity (pruned)', 'gp', { trieElasticity: teLo }, { trieElasticity: teHi }, teRange);
+  add('How pruned growth scales with activity', 'gp', { trieElasticity: teLo }, { trieElasticity: teHi }, teRange);
   if (pq.months[sm - 1].keys > 0)
-    add('State overhead per key (archive)', 'ga', { keyOverhead: p.keyOverhead * BAND.ko[0] }, { keyOverhead: p.keyOverhead * BAND.ko[1] },
+    add('Storage overhead per registered key', 'ga', { keyOverhead: p.keyOverhead * BAND.ko[0] }, { keyOverhead: p.keyOverhead * BAND.ko[1] },
       `${(p.keyOverhead * BAND.ko[0]).toFixed(1)}–${(p.keyOverhead * BAND.ko[1]).toFixed(1)}×`);
-  add('Gas target (archive)', 'ga', { target: p.target / 2 }, { target: p.target * 2 }, `${p.target / 2}–${p.target * 2}M gas/s`);
+  add('Gas target', 'ga', { target: p.target / 2 }, { target: p.target * 2 }, `${p.target / 2}–${p.target * 2}M gas/s`);
   swings.sort((x, y) => Math.abs(y.hi - y.lo) - Math.abs(x.hi - x.lo));
 
   return {
