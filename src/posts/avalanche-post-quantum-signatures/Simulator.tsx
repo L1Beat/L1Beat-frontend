@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { SegmentedControl } from '../../components/instrument';
 import { DEFAULT_ASSUMPTIONS, HORIZON, PRESETS, SCHEMES, defaultInputs, fmtG, runModel } from './model';
@@ -322,7 +322,15 @@ function NumberField({ label, value, step, min, onChange }: { label: string; val
 function Kpi({ value, label }: { value: string; label: string }) {
   return (
     <div className="border-t border-foreground/80 pt-2 min-w-0">
-      <dd className="num text-[22px] sm:text-[26px] leading-none text-foreground whitespace-nowrap">{value}</dd>
+      {/* Long values such as two ranges wrap after the slash, never inside a number. */}
+      <dd className="num text-[22px] sm:text-[26px] leading-tight text-foreground">
+        {value.split(' / ').map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 ? ' / ' : ''}
+            <span className="whitespace-nowrap">{part}</span>
+          </Fragment>
+        ))}
+      </dd>
       <dt className="mt-1.5 text-[11.5px] leading-snug text-muted-foreground">{label}</dt>
     </div>
   );
