@@ -6,6 +6,26 @@ const MAX_W = 288;
 const GAP = 6;
 const EDGE = 8;
 
+/** Whether any of the term is still visible: in the viewport and not clipped
+ * away by a scrolling ancestor such as a wide table. */
+function inView(el: HTMLElement, r: DOMRect) {
+  let top = 0;
+  let left = 0;
+  let bottom = window.innerHeight;
+  let right = window.innerWidth;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (/(auto|scroll|hidden|clip)/.test(s.overflowX + s.overflowY)) {
+      const c = p.getBoundingClientRect();
+      top = Math.max(top, c.top);
+      left = Math.max(left, c.left);
+      bottom = Math.min(bottom, c.bottom);
+      right = Math.min(right, c.right);
+    }
+  }
+  return r.bottom > top && r.top < bottom && r.right > left && r.left < right;
+}
+
 /**
  * A glossary term: dotted underline, with its definition on hover, focus or
  * tap. Escape or a tap elsewhere closes it; scrolling moves it with the term.
@@ -24,6 +44,10 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
     const t = tipRef.current;
     if (!el || !t) return;
     const r = el.getBoundingClientRect();
+    if (!inView(el, r)) {
+      setOpen(false);
+      return;
+    }
     const w = Math.min(MAX_W, window.innerWidth - EDGE * 2);
     const h = t.offsetHeight;
     const left = Math.max(EDGE, Math.min(r.left, window.innerWidth - w - EDGE));
