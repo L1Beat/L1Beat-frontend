@@ -36,18 +36,24 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
   const id = useId();
   const ref = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
+  // open: hovered, focused or tapped. away: the term is scrolled or clipped
+  // out of view, so the tooltip hides but comes back when the term does.
   const [open, setOpen] = useState(false);
+  const [away, setAway] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   const place = useCallback(() => {
     const el = ref.current;
     const t = tipRef.current;
-    if (!el || !t) return;
+    if (!el) return;
     const r = el.getBoundingClientRect();
     if (!inView(el, r)) {
-      setOpen(false);
+      setAway(true);
       return;
     }
+    setAway(false);
+    // While away the tooltip is not rendered; it is placed on the next pass.
+    if (!t) return;
     const w = Math.min(MAX_W, window.innerWidth - EDGE * 2);
     const h = t.offsetHeight;
     const left = Math.max(EDGE, Math.min(r.left, window.innerWidth - w - EDGE));
@@ -59,7 +65,8 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
 
   useLayoutEffect(() => {
     if (open) place();
-  }, [open, place]);
+    else setAway(false);
+  }, [open, away, place]);
 
   useEffect(() => {
     if (!open) return;
@@ -69,6 +76,7 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
     };
     // Follow the term rather than close: focusing or tapping a term can
     // scroll it into view, and a phone tap can resize the visual viewport.
+    // Listening stays on while away, so the tooltip returns with the term.
     const onMove = () => place();
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
@@ -102,6 +110,7 @@ export function Term({ tip, children }: { tip: string; children: ReactNode }) {
         {tip}
       </span>
       {open &&
+        !away &&
         createPortal(
           <div
             ref={tipRef}
