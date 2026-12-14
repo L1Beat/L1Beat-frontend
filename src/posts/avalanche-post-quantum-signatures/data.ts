@@ -9,7 +9,7 @@ export const LEVELS = [
 export type Level = (typeof LEVELS)[number]['key'];
 
 export const GROWTH_ROWS: { name: string; sub: string; v: [number, number, number]; ref?: boolean; over?: number[] }[] = [
-  { name: 'ECDSA today', sub: 'all transaction bytes', v: [0.7, 5.1, 8.0], ref: true },
+  { name: 'ECDSA today', sub: 'signature bytes only', v: [0.7, 5.1, 8.0], ref: true },
   { name: 'Falcon-512', sub: 'key registered', v: [6.2, 49, 77], over: [1, 2] },
   { name: 'Falcon-512', sub: 'key sent', v: [15, 118, 185], over: [1, 2] },
   { name: 'ML-DSA-44', sub: 'key registered', v: [24, 187, 293], over: [1, 2] },
