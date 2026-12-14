@@ -86,11 +86,11 @@ export function Report({
         All articles
       </Link>
 
-      {/* Like the hero of a data page: title and lead on the left, the lead
-          chart and headline numbers on the right. It ends where its content
-          does, so there is no empty band above the section bar. */}
-      <header className="mt-3 flex flex-col border-y border-border">
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:items-start">
+      {/* Like the hero of a data page: on wide screens the header fills the
+          first screen, with the section bar at the fold. Title and lead on the
+          left, the lead chart and headline numbers on the right, both centred. */}
+      <header className="mt-3 flex flex-col border-y border-border lg:min-h-[calc(100svh-9rem)]">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5 py-6 lg:py-8 lg:pr-10 flex flex-col gap-4">
             <div className="num text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
               <span>{formatPostDate(meta.publishedAt)}</span>
@@ -115,7 +115,7 @@ export function Report({
               <ShareButton title={meta.title} slug={meta.slug} />
             </div>
           </div>
-          <div className="lg:col-span-7 py-6 lg:py-8 lg:pl-10 lg:border-l lg:border-border border-t border-border lg:border-t-0 min-w-0 lg:self-stretch">
+          <div className="lg:col-span-7 py-6 lg:py-8 lg:pl-10 lg:border-l lg:border-border border-t border-border lg:border-t-0 min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-center">
             {lead}
             {/* The headline numbers sit under the chart, so the right column has no empty band. */}
             <ReportFigures items={figures} />
