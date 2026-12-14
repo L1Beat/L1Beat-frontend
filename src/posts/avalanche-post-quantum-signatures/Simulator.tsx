@@ -160,8 +160,8 @@ export function Simulator() {
           <Kpi value={fmtG(es.gp)} label={`GB/month pruned growth (range ${fmtG(B.gp[0])}–${fmtG(B.gp[1])}; ${fmtG(bs.gp)} without PQ)`} />
           <Kpi value={`${Math.round(es.share * 100)}%`} label={`of demand served at ${inputs.target}M gas/s (${Math.round(bs.share * 100)}% without PQ)`} />
           <Kpi
-            value={`${r.pq.archive[HORIZON].toFixed(1)} / ${r.pq.pruned[HORIZON].toFixed(1)}`}
-            label={`TB after 3 years, archive / pruned. Without PQ: ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)}. Ranges: ${B.archive[0][HORIZON].toFixed(1)}–${B.archive[1][HORIZON].toFixed(1)} / ${B.pruned[0][HORIZON].toFixed(1)}–${B.pruned[1][HORIZON].toFixed(1)}`}
+            value={`${fT(B.archive[0][HORIZON])}–${fT(B.archive[1][HORIZON])} / ${fT(B.pruned[0][HORIZON])}–${fT(B.pruned[1][HORIZON])}`}
+            label={`TB after 3 years, archive / pruned (central ${r.pq.archive[HORIZON].toFixed(1)} / ${r.pq.pruned[HORIZON].toFixed(1)}; without PQ ${r.base.archive[HORIZON].toFixed(1)} / ${r.base.pruned[HORIZON].toFixed(1)}). A range, because the growth curve is fitted to two data points.`}
           />
         </dl>
 
@@ -208,6 +208,10 @@ export function Simulator() {
     </div>
   );
 }
+
+
+// TB values: whole numbers from 10 up, one decimal below.
+const fT = (v: number) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 
 function Field({ label, show, children }: { label: string; show?: string; children: ReactNode }) {
   return (

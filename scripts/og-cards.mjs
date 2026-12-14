@@ -245,7 +245,7 @@ const CARDS = [
   { file: 'acps', path: '/acps', title: 'Avalanche Community Proposals', sub: 'Every ACP from draft to activation.', art: rows() },
   { file: 'api', path: '/api', title: 'API playground', sub: 'Query the L1Beat REST and WebSocket API from the browser. No key needed.', art: code() },
   { file: 'blog', path: '/blog', title: 'Research and notes', sub: 'Research built on L1Beat data, and notes from across the Avalanche ecosystem.', art: pulseArt() },
-  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'PQ signatures bloat transactions far more than archives', sub: 'A typical transaction grows 3–26×, but at today’s gas target archive growth rises by at most a third.', art: pqcArt() },
+  { file: 'blog-avalanche-post-quantum-signatures', path: '/blog', title: 'Post-quantum Avalanche: The numbers that actually matter', sub: 'A typical transaction grows 3–26×, but at today’s gas target archive growth rises by at most a third.', art: pqcArt() },
   { file: 'services', path: '/services', title: 'Services', sub: 'Nodes, archive RPC, indexing and APIs for Avalanche L1 teams.', art: network() },
   { file: 'brand', path: '/brand', title: 'Brand guidelines', sub: 'The L1Beat logo, colours, type and downloadable assets.', art: pulseArt() },
   // The fallback for any page without a card of its own.
