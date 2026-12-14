@@ -177,6 +177,17 @@ def to_jsx(html: str) -> str:
                         '<text x="825" y="74" textLength="145" lengthAdjust="spacingAndGlyphs">some dApps need ERC-1271;</text>')
     html = svg_to_jsx(html)
     html = html.replace("<br>", "<br />")
+    # Public API calls open in the site's own playground, with the query filled in and run.
+    def playground(m):
+        metric, query = m.group(1), m.group(2).replace('&amp;', '&')
+        q = dict(kv.split('=', 1) for kv in query.split('&') if '=' in kv)
+        if 'to' in q:
+            q['to'] = q['to'][:10]  # the API reads a bare date as the whole day
+        qs = '&amp;'.join(f'{k}={v}' for k, v in
+                          [('endpoint', 'metrics-timeseries-data'), ('chainId', '43114'), ('metric', metric)]
+                          + list(q.items()) + [('autorun', '1')])
+        return f'<a href="/api?{qs}">'
+    html = re.sub(r'<a href="https://api\.l1beat\.io/api/v1/metrics/evm/43114/timeseries/([a-z_]+)\?([^"]+)">', playground, html)
     html = re.sub(r'<a href="(https?://[^"]+)">', r'<a href="\1" target="_blank" rel="noopener noreferrer">', html)
     return html
 
