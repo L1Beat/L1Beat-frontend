@@ -52,6 +52,8 @@ WORDING = [
     # The blog puts the simulator after DB growth (see the section reorder below).
     ("C-Chain growth for both from the simulator above,", "C-Chain growth for both from the simulator below,"),
     ("Our indexer shows", "Our data shows"),
+    ("Q2 gas-use distribution from our indexer", "Q2 gas-use distribution from L1Beat data"),
+    ("Balance query on our indexer; a public series", "Balance query on L1Beat data; a public series"),
     ("(Icicle indexer)", "(L1Beat data)"),
     ("is not supported by the indexer", "is not supported by our data"),
     ("the same disk also holds our ClickHouse", "the same disk also holds our analytics database"),
@@ -278,6 +280,13 @@ export function Sections() {{
 leaks = re.findall(r"[^.<>]{0,60}(?:Icicle|[Ii]ndexer|ClickHouse)[^.<>]{0,60}", tsx + footer_text)
 if leaks:
     sys.exit("Unmapped internal names; add WORDING rules for:\n  " + "\n  ".join(leaks))
+# JSX collapses newlines and indentation in text, so code blocks become a
+# string literal that keeps the command exactly as printed in the report.
+import html as _html, json as _json
+def _pre(m):
+    code = _html.unescape(m.group(1).replace("&#123;", "{").replace("&#125;", "}"))
+    return "<pre><code>{" + _json.dumps(code, ensure_ascii=False) + "}</code></pre>"
+tsx = re.sub(r"<pre><code>(.*?)</code></pre>", _pre, tsx, flags=re.S)
 open(sys.argv[2], "w", encoding="utf-8").write(tsx)
 open(sys.argv[3], "w", encoding="utf-8").write(
     "// Generated from the PQC research artifact by scripts/convert-pqc-report.py.\n"
