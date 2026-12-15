@@ -276,14 +276,19 @@ function useReadingPosition(sections: ReportSectionLink[], bodyRef: React.RefObj
         const el = document.getElementById(s.id);
         if (el && el.getBoundingClientRect().top <= line) at = i;
       });
+      // On a tall screen the page can bottom out before the last section's top
+      // reaches the line; at the bottom, the article has been read to the end.
+      const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      if (left <= 1 && sections.length) at = sections.length - 1;
       setActive(sections[at]?.id ?? '');
       // Fraction read of the current section: from its top to the next one's.
       // The last section counts as read once the page can scroll no further.
       const top = document.getElementById(sections[at]?.id ?? '')?.getBoundingClientRect().top;
       const next = sections[at + 1] ? document.getElementById(sections[at + 1].id)?.getBoundingClientRect().top : undefined;
-      const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
       const end = next ?? (top !== undefined ? line + Math.max(0, left) : undefined);
-      setProgress(top !== undefined && end !== undefined && end > top ? Math.min(1, Math.max(0, (line - top) / (end - top))) : 0);
+      setProgress(
+        left <= 1 ? 1 : top !== undefined && end !== undefined && end > top ? Math.min(1, Math.max(0, (line - top) / (end - top))) : 0,
+      );
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -319,7 +324,9 @@ function SectionBar({ sections, active, progress }: { sections: ReportSectionLin
     const nav = row.parentElement;
     if (link && nav) {
       const l = link.getBoundingClientRect();
-      setLineEnd(Math.max(0, l.left + l.width * progress - nav.getBoundingClientRect().left));
+      const n = nav.getBoundingClientRect();
+      // Kept within the bar, even when the row is scrolled so the link is out of view.
+      setLineEnd(Math.min(n.width, Math.max(0, l.left + l.width * progress - n.left)));
     }
   }, [active, progress]);
   useLayoutEffect(updateScrollEdges, [updateScrollEdges]);
@@ -382,7 +389,7 @@ function SectionBar({ sections, active, progress }: { sections: ReportSectionLin
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
-      <div className="absolute left-0 bottom-[-1px] h-[2px] bg-foreground transition-[width] duration-150" style={{ width: lineEnd }} aria-hidden="true" />
+      <div className="absolute left-0 bottom-[-1px] h-[2px] bg-foreground" style={{ width: lineEnd }} aria-hidden="true" />
     </nav>
   );
 }
