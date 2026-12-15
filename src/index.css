@@ -993,6 +993,13 @@
   .report-prose code {
     @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
   }
+  /* Commands to copy: one scrolling block, never wrapped. */
+  .report-prose pre {
+    @apply my-3 overflow-x-auto rounded border border-border bg-muted/60 p-3 text-[12px] leading-relaxed whitespace-pre;
+  }
+  .report-prose pre code {
+    @apply bg-transparent p-0 text-[inherit] rounded-none;
+  }
   .report-prose table {
     @apply w-full border-collapse text-[12.5px] leading-snug my-4;
   }
