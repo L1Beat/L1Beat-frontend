@@ -51,7 +51,7 @@ export function Sections() {
           <tr><td data-l="C-Chain addresses (block 102,769,371)">All addresses seen</td><td className="n" data-l="Count"><mark className="review-mark">100,171,145</mark></td><td className="n" data-l="Share">exposed: <mark className="review-mark">21.0%</mark></td></tr>
         </tbody>
       </table></div>
-      <p className="report-note">L1Beat data, read-only scan on 10 December 2026 of every top-level tx since the chain began (failed txs included, since they also reveal the key). Addresses that only made atomic exports to P/X are not counted, so exposure is slightly higher.<mark className="review-mark"> Each address falls in exactly one class, so the three rows sum to the total; an earlier version of this table gave 100,442,330, a figure that did not come from this scan.</mark></p>
+      <p className="report-note">L1Beat data, read-only scan on 10 December 2026 of every top-level tx since the chain began (failed txs included, since they also reveal the key). Addresses that only made atomic exports to P/X are not counted, so exposure is slightly higher.<mark className="review-mark"> Each address falls in exactly one class, so the three rows sum to the total.</mark></p>
     </div>
     <div>
       <p>An ECDSA public key is hidden behind its address hash until the account first signs something. On the C-Chain that has already happened for <b>~21.0M accounts, 85.8% of all externally owned accounts</b>. A quantum attacker able to break secp256k1 could derive their private keys directly from chain history. Opt-in PQ authentication protects only accounts that migrate, so these 21M are the realistic migration population, and the never-sent 3.5M are the ones single-use-address advice can still help.</p>
