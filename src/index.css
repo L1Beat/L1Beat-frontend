@@ -1163,6 +1163,7 @@
   line-height: 1.4;
 }
 mark.review-mark, mark.review-mark a { background: #fff2a8; color: #1a1a1a; }
+mark.review-mark * { color: #1a1a1a; }
 mark.review-mark { padding: 0 2px; border-radius: 2px; scroll-margin-top: 7rem; }
 .review-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
