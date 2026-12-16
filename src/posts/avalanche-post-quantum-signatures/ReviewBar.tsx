@@ -9,6 +9,7 @@ const CHANGES = [
   { id: 'review-5', label: 'Attack surface' },
   { id: 'direction', label: 'vs Ethereum' },
   { id: 'roadmap', label: 'Roadmap' },
+  { id: 'review-fix', label: 'Fixes' },
 ];
 
 export function ReviewBar() {
