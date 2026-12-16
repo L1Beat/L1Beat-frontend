@@ -61,6 +61,7 @@ export function Report({
   lead,
   sections,
   method,
+  dekMark,
   children,
 }: {
   meta: NativePostMeta;
@@ -72,6 +73,8 @@ export function Report({
   sections: ReportSectionLink[];
   /** Where the numbers come from and which are estimates. */
   method: ReactNode;
+  /** TEMPORARY review draft: highlight this tail of the dek. */
+  dekMark?: string;
   children: ReactNode;
 }) {
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -107,7 +110,16 @@ export function Report({
             <h1 className="text-[28px] sm:text-[36px] xl:text-[40px] leading-[1.06] font-semibold tracking-tight text-foreground text-balance">
               {meta.title}
             </h1>
-            <p className="text-[15px] sm:text-[16.5px] leading-relaxed text-foreground/80 text-pretty">{meta.dek}</p>
+            <p className="text-[15px] sm:text-[16.5px] leading-relaxed text-foreground/80 text-pretty">
+              {dekMark && meta.dek.endsWith(dekMark) ? (
+                <>
+                  {meta.dek.slice(0, -dekMark.length)}
+                  <mark data-review-fix="8" className="review-mark">{dekMark}</mark>
+                </>
+              ) : (
+                meta.dek
+              )}
+            </p>
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-[12px] text-muted-foreground">
                 By <span className="text-foreground">{joinNames(meta.authors)}</span>

@@ -14,21 +14,22 @@ const CHANGES = [
   { id: 'roadmap', label: 'Roadmap' },
 ];
 
-// Audit fixes 1 and 2 sit inside the NEW vs Ethereum block: visit them last.
-const LAST = new Set(['1', '2']);
+// Order: the first audit's fixes 3-7, then its fixes 1 and 2 (inside the NEW
+// vs Ethereum block), then the second review's fixes (8 and up); each group in
+// page order.
+const group = (n: number) => (n >= 8 ? 2 : n <= 2 ? 1 : 0);
 
 function fixTargets(): HTMLElement[] {
   const all = Array.from(document.querySelectorAll<HTMLElement>('[data-review-fix]'));
   const byPage = (a: HTMLElement, b: HTMLElement) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-  const main = all.filter((e) => !LAST.has(e.dataset.reviewFix ?? '')).sort(byPage);
-  const last = all.filter((e) => LAST.has(e.dataset.reviewFix ?? '')).sort(byPage);
-  return [...main, ...last];
+  const num = (e: HTMLElement) => Number(e.dataset.reviewFix);
+  return [0, 1, 2].flatMap((g) => all.filter((e) => group(num(e)) === g).sort(byPage));
 }
 
 export function ReviewBar() {
   const [pos, setPos] = useState(0);
-  const [total, setTotal] = useState(7);
+  const [total, setTotal] = useState(15);
 
   const nextFix = () => {
     const targets = fixTargets();

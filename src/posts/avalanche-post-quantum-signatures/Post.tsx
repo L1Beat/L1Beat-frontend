@@ -51,6 +51,7 @@ export default function Post() {
         { id: 'end', label: 'Conclusion' },
       ]}
       method={<p>{FOOTER}</p>}
+      dekMark={REVIEW_DRAFT ? ' How nodes prove who they are is not, until staking certificates change.' : undefined}
     >
       <Sections />
     </Report>
