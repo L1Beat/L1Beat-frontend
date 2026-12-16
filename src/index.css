@@ -974,6 +974,32 @@
   .report-prose ul {
     @apply mb-3.5 max-w-[84ch];
   }
+  /* On wide screens prose runs in two columns, but a paragraph, list item
+     or callout is never split between them. Tables, charts, headings and
+     panels span both columns and restart the flow below them. */
+  @media (min-width: 900px) {
+    .report-prose {
+      column-count: 2;
+      column-gap: 3rem;
+    }
+    .report-prose > p,
+    .report-prose > .report-callout,
+    .report-prose li {
+      break-inside: avoid;
+    }
+    .report-prose > :not(p):not(ul):not(ol):not(.report-callout) {
+      column-span: all;
+    }
+    /* A paragraph standing alone between two full-width blocks would fill
+       only the left column; it reads as one full-width line block instead. */
+    .report-prose
+      > :is(p, .report-callout):is(:first-child, :not(p, ul, ol, .report-callout) + *):is(
+        :last-child,
+        :not(:has(+ :is(p, ul, ol, .report-callout)))
+      ) {
+      column-span: all;
+    }
+  }
   .report-prose ul {
     @apply list-disc pl-5 space-y-1.5;
   }
@@ -1030,22 +1056,6 @@
   }
   .report-prose tr.hl td {
     @apply bg-accent/60;
-  }
-  .report-flow {
-    @apply min-[900px]:columns-2 min-[900px]:gap-x-12;
-  }
-  /* A section's lead and an h3's intro span the full width, in two columns
-     on wide screens, so every section opens the same way. */
-  .report-prose:not(.report-flow) > p:first-child,
-  .report-prose:not(.report-flow) > h3 + p {
-    @apply max-w-none min-[900px]:columns-2 min-[900px]:gap-x-12;
-  }
-  .report-flow p,
-  .report-flow ul {
-    @apply max-w-none;
-  }
-  .report-flow li {
-    @apply break-inside-avoid;
   }
   /* Two equal, top-aligned columns across the full width. */
   .report-cols {
