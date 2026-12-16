@@ -38,6 +38,7 @@ export default function Post() {
         { id: 'migrate', label: 'Migration' },
         { id: 'cpu', label: 'CPU' },
         { id: 'roadmap', label: 'Roadmap' },
+        { id: 'direction', label: 'vs Ethereum' },
         { id: 'do', label: 'Actions' },
         { id: 'repro', label: 'Reproduce' },
         { id: 'limits', label: 'Limits' },
