@@ -4,12 +4,18 @@ import { meta as rawMeta } from './meta';
 import { LeadChart } from './LeadChart';
 import { Sections } from './Sections';
 import { FOOTER } from './footer';
+import { ReviewBar } from './ReviewBar';
+
+// TEMPORARY: set to false (or remove) when the review highlights come off.
+const REVIEW_DRAFT = true;
 
 const SLUG = 'avalanche-post-quantum-signatures';
 
 export default function Post() {
   const meta = getNativePost(SLUG, true) ?? { ...rawMeta, slug: SLUG };
   return (
+    <>
+      {REVIEW_DRAFT && <ReviewBar />}
     <Report
       meta={meta}
       figures={[
@@ -38,6 +44,7 @@ export default function Post() {
         { id: 'migrate', label: 'Migration' },
         { id: 'cpu', label: 'CPU' },
         { id: 'roadmap', label: 'Roadmap' },
+        { id: 'direction', label: 'vs Ethereum' },
         { id: 'do', label: 'Actions' },
         { id: 'repro', label: 'Reproduce' },
         { id: 'limits', label: 'Limits' },
@@ -47,5 +54,6 @@ export default function Post() {
     >
       <Sections />
     </Report>
+    </>
   );
 }

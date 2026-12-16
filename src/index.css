@@ -1129,3 +1129,44 @@
     }
   }
 }
+
+/* ---- Review draft (TEMPORARY): remove this block with ReviewBar.tsx ---- */
+.review-new {
+  background: #fff9d6;
+  border-left: 4px solid #e0b400;
+  padding: 10px 14px;
+  margin: 1rem 0;
+  color: #1a1a1a;
+  scroll-margin-top: 7rem;
+}
+.review-new p, .review-new h3, .review-new b, .review-new a, .review-new abbr, .review-new span, .review-new th, .review-new td { color: #1a1a1a; }
+.review-new th, .review-new td { border-color: rgba(0,0,0,0.15); }
+.review-new tr.hl, .review-new tbody tr:hover { background: transparent; }
+.review-new p:last-child { margin-bottom: 0; }
+.review-new h3 { margin-top: 0; }
+.review-new-wide { margin-top: 1.5rem; }
+.review-new-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #e0b400;
+  color: #1a1a1a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  line-height: 1.4;
+}
+mark.review-mark, mark.review-mark a { background: #fff2a8; color: #1a1a1a; }
+mark.review-mark { padding: 0 2px; border-radius: 2px; scroll-margin-top: 7rem; }
+.review-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding: 8px 16px;
+  background: #1a1a1a; color: #f5f5f5;
+  font-size: 12px; line-height: 1.4;
+  border-top: 2px solid #e0b400;
+}
+.review-bar a { color: #ffe066; text-decoration: underline; text-underline-offset: 2px; }
