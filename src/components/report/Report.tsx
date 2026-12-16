@@ -173,10 +173,13 @@ export function ReportSection({
   id,
   title,
   flow = false,
+  titleMark = false,
   children,
 }: {
   id: string;
   title: string;
+  /** TEMPORARY review draft: highlight a changed title. */
+  titleMark?: boolean;
   /** Kept for generated sections; every section is full width now. */
   wide?: boolean;
   /** Text-only section: paragraphs flow into two columns on wide screens. */
@@ -200,7 +203,7 @@ export function ReportSection({
           {showLabel && label}
         </div>
         <h2 className="mt-1 text-[20px] sm:text-[24px] leading-tight font-semibold tracking-tight text-foreground text-pretty">
-          {title}
+          {titleMark ? <mark className="review-mark">{title}</mark> : title}
         </h2>
       </header>
       <div className={`report-prose min-w-0 ${flow ? 'report-flow' : ''}`}>{children}</div>
