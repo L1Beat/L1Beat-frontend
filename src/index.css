@@ -1172,3 +1172,6 @@ mark.review-mark { padding: 0 2px; border-radius: 2px; scroll-margin-top: 7rem; 
   border-top: 2px solid #e0b400;
 }
 .review-bar a { color: #ffe066; text-decoration: underline; text-underline-offset: 2px; }
+.review-bar button { color: #ffe066; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.review-flash { outline: 3px solid #e0b400; outline-offset: 3px; animation: review-flash 1.6s ease-out; }
+@keyframes review-flash { 0%, 40% { box-shadow: 0 0 0 6px rgba(224, 180, 0, 0.55); } 100% { box-shadow: 0 0 0 0 rgba(224, 180, 0, 0); } }
