@@ -17,19 +17,21 @@ const CHANGES = [
 // Order: the first audit's fixes 3-7, then its fixes 1 and 2 (inside the NEW
 // vs Ethereum block), then the second review's fixes (8 and up); each group in
 // page order.
-const group = (n: number) => (n >= 8 ? 2 : n <= 2 ? 1 : 0);
+// Later single additions (16 and up) follow in number order.
+const group = (n: number) => (n >= 16 ? n : n >= 8 ? 2 : n <= 2 ? 1 : 0);
 
 function fixTargets(): HTMLElement[] {
   const all = Array.from(document.querySelectorAll<HTMLElement>('[data-review-fix]'));
   const byPage = (a: HTMLElement, b: HTMLElement) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   const num = (e: HTMLElement) => Number(e.dataset.reviewFix);
-  return [0, 1, 2].flatMap((g) => all.filter((e) => group(num(e)) === g).sort(byPage));
+  const groups = [...new Set(all.map((e) => group(num(e))))].sort((a, b) => a - b);
+  return groups.flatMap((g) => all.filter((e) => group(num(e)) === g).sort(byPage));
 }
 
 export function ReviewBar() {
   const [pos, setPos] = useState(0);
-  const [total, setTotal] = useState(15);
+  const [total, setTotal] = useState(16);
 
   const nextFix = () => {
     const targets = fixTargets();
