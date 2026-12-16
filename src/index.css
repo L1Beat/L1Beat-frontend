@@ -1144,7 +1144,8 @@
 .review-new tr.hl, .review-new tbody tr:hover { background: transparent; }
 .review-new p:last-child { margin-bottom: 0; }
 .review-new h3 { margin-top: 0; scroll-margin-top: 7rem; }
-.review-new details.report-more > summary { color: #3a3a3a; }
+.review-new details.report-more > summary,
+.review-new details.report-more[open] > summary { color: #1a1a1a; font-weight: 600; }
 .review-new details.report-more { border-color: rgba(0,0,0,0.15); }
 .review-new-wide { margin-top: 1.5rem; }
 .review-new-tag {
