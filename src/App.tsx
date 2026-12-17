@@ -45,6 +45,13 @@ const Interchain = lazy(() => import('./pages/Interchain').then(m => ({ default:
 const Perps = lazy(() => import('./pages/Perps').then(m => ({ default: m.Perps })));
 const DelegatorDetails = lazy(() => import('./pages/DelegatorDetails').then(m => ({ default: m.DelegatorDetails })));
 
+// Renamed routes keep the query string and hash, so old deep links like
+// /dex?range=1y open the same view on the new path.
+function RedirectTo({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
+}
+
 function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
   const { Dashboard, BlogList, BlogPost, ACPs, NotFound } = pages;
   const location = useLocation();
@@ -128,7 +135,7 @@ function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
         <Route path="/metrics" element={<Metrics />} />
         <Route path="/compare" element={<Compare />} />
         {/* The Flows page folded into the Overview hero; keep old links alive. */}
-        <Route path="/flows" element={<Navigate to="/interchain" replace />} />
+        <Route path="/flows" element={<RedirectTo to="/interchain" />} />
         <Route path="/stablecoins" element={<Stablecoins />} />
         <Route path="/rwa" element={<Rwa />} />
         <Route path="/burn" element={<Burn />} />
@@ -139,7 +146,7 @@ function App({ pages = lazyPrerendered }: { pages?: PrerenderedPages }) {
         <Route path="/bridges" element={<Bridges />} />
         <Route path="/interchain" element={<Interchain />} />
         <Route path="/perps" element={<Perps />} />
-        <Route path="/dex" element={<Navigate to="/trading" replace />} />
+        <Route path="/dex" element={<RedirectTo to="/trading" />} />
         <Route path="/acps" element={<ACPs />} />
         <Route path="/acps/:acpNumber" element={<ACPDetails />} />
         <Route path="/blog" element={<BlogList />} />
