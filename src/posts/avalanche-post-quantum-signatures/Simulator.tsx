@@ -1,3 +1,4 @@
+import { Mk } from './review/Mk';
 import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { SegmentedControl } from '../../components/instrument';
@@ -105,10 +106,13 @@ export function Simulator() {
             { value: 'st', label: 'Registered once in state (PR #329 style)' },
             {
               value: 'sw',
-              label: 'Registered, x/mldsaevm smart wallet (measured gas, ML-DSA-44 only)',
+              label: 'Registered, Quill-style smart wallet (measured gas, ML-DSA-44 only)',
             },
           ]}
         />
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          Third option in this list: Registered, <Mk id="sim" k="chg" old="x/mldsaevm" first>Quill-style</Mk> smart wallet
+        </p>
         <Range label="PQ adoption" value={inputs.adoption} min={0} max={100} step={5} show={`${inputs.adoption}%`} onChange={(v) => set('adoption', v)} />
         <Range
           label="Reached after"

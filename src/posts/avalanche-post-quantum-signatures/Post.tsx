@@ -3,7 +3,9 @@ import { getNativePost } from '../registry';
 import { meta as rawMeta } from './meta';
 import { LeadChart } from './LeadChart';
 import { Sections } from './Sections';
-import { FOOTER } from './footer';
+import { DEK, FOOT } from './review/marked';
+import { Mk } from './review/Mk';
+import { ReviewBar } from './review/ReviewBar';
 
 const SLUG = 'avalanche-post-quantum-signatures';
 
@@ -12,6 +14,7 @@ export default function Post() {
   return (
     <Report
       meta={meta}
+      dekNode={DEK}
       figures={[
         // One line each; the details and ranges are in Key findings and Per-tx size.
         {
@@ -22,7 +25,7 @@ export default function Post() {
             </>
           ),
         },
-        { value: '14–29%', label: "of ECDSA's simple-transfer throughput, with ML-DSA-44" },
+        { value: '14–29%', label: <>of ECDSA's simple-transfer throughput, with ML-DSA-44<Mk id="tile" k="add" first>, before the wallet's own gas</Mk></> },
         { value: '+20–45%', label: 'larger archive today, had all past transactions used ML-DSA-44' },
         { value: '66%', label: 'of C-Chain AVAX sits behind already exposed public keys' },
       ]}
@@ -44,9 +47,10 @@ export default function Post() {
         { id: 'limits', label: 'Limits' },
         { id: 'end', label: 'Conclusion' },
       ]}
-      method={<p>{FOOTER}</p>}
+      method={<p>{FOOT}</p>}
     >
       <Sections />
+      <ReviewBar />
     </Report>
   );
 }

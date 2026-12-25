@@ -61,8 +61,10 @@ export function Report({
   lead,
   sections,
   method,
+  dekNode,
   children,
 }: {
+  dekNode?: ReactNode;
   meta: NativePostMeta;
   /** Two to four headline numbers next to the title. */
   figures: ReportFigureItem[];
@@ -107,7 +109,7 @@ export function Report({
             <h1 className="text-[28px] sm:text-[36px] xl:text-[40px] leading-[1.06] font-semibold tracking-tight text-foreground text-balance">
               {meta.title}
             </h1>
-            <p className="text-[15px] sm:text-[16.5px] leading-relaxed text-foreground/80 text-pretty">{meta.dek}</p>
+            <p className="text-[15px] sm:text-[16.5px] leading-relaxed text-foreground/80 text-pretty">{dekNode ?? meta.dek}</p>
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-[12px] text-muted-foreground">
                 By <span className="text-foreground">{joinNames(meta.authors)}</span>
@@ -172,10 +174,12 @@ export function ReportFigures({ items }: { items: ReportFigureItem[] }) {
 export function ReportSection({
   id,
   title,
+  titleNode,
   flow = false,
   children,
 }: {
   id: string;
+  titleNode?: ReactNode;
   title: string;
   /** Kept for generated sections; every section is full width now. */
   wide?: boolean;
@@ -200,7 +204,7 @@ export function ReportSection({
           {showLabel && label}
         </div>
         <h2 className="mt-1 text-[20px] sm:text-[24px] leading-tight font-semibold tracking-tight text-foreground text-pretty">
-          {title}
+          {titleNode ?? title}
         </h2>
       </header>
       <div className={`report-prose min-w-0 ${flow ? 'report-flow' : ''}`}>{children}</div>

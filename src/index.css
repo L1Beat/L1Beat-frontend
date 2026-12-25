@@ -1139,3 +1139,30 @@
     }
   }
 }
+
+/* ---- REVIEW COPY ONLY: marks for the Quill update ---- */
+mark.rv { color: inherit; border-radius: 2px; scroll-margin: 8rem; background: none; }
+mark.rv-add { background: rgb(34 160 90 / 0.24); box-shadow: 0 0 0 1px rgb(34 160 90 / 0.24); }
+mark.rv-chg { background: rgb(224 168 0 / 0.26); box-shadow: 0 0 0 1px rgb(224 168 0 / 0.26); cursor: help; }
+mark.rv-del { background: rgb(130 130 140 / 0.25); font-size: 10.5px; padding: 0 4px; margin: 0 2px; cursor: help; white-space: nowrap; }
+tspan.rv { fill: #b07a00; font-weight: 600; cursor: help; }
+.dark tspan.rv { fill: #ffc940; }
+.rv-tag { margin-right: 4px; padding: 0 4px; border-radius: 2px; background: #1f8f52; color: #fff; font: 600 9.5px/1.5 'IBM Plex Mono', monospace; vertical-align: 1px; }
+mark.rv-on { outline: 2px solid currentColor; outline-offset: 2px; }
+tspan.rv-on { text-decoration: underline; }
+.rv-pop { position: fixed; z-index: 80; width: max-content; max-width: min(360px, calc(100vw - 16px)); max-height: 240px; overflow: auto; padding: 8px 10px; border: 1px solid #e0a800; border-radius: 4px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 12.5px; line-height: 1.45; pointer-events: none; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); }
+.rv-pop b { display: block; font-size: 10.5px; color: hsl(var(--muted-foreground)); }
+.rv-bar { position: fixed; z-index: 70; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: min(760px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 6px; background: #1b1d21; color: #f2f2f2; border: 1px solid #4a4d55; font-size: 12.5px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.4); }
+.rv-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
+.rv-steps { display: inline-flex; gap: 10px; align-items: center; }
+.rv-steps b { min-width: 72px; text-align: center; font: 500 12px 'IBM Plex Mono', monospace; }
+.rv-bar button { padding: 4px 8px; border: 1px solid #5a5d66; border-radius: 4px; }
+.rv-bar button:hover { background: #2c2f36; }
+.rv-key { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
+.rv-key-add { background: #22a05a; } .rv-key-chg { background: #e0a800; } .rv-key-del { background: #82828c; }
+.rv-was { margin-top: 6px; max-height: 84px; overflow: auto; color: #cfcfd4; line-height: 1.4; }
+.rv-was b { color: #fff; }
+.rv-off mark.rv { background: none; box-shadow: none; outline: none; }
+.rv-off tspan.rv { fill: inherit; font-weight: inherit; }
+.rv-off .rv-tag, .rv-off mark.rv-del { display: none; }
+@media (max-width: 767px) { .rv-bar { bottom: 84px; width: calc(100vw - 16px); padding: 8px; } }
