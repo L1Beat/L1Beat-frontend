@@ -8,7 +8,7 @@ import {
   getChains,
   getNetworkActiveAddressesLatest,
   getNetworkTxCountLatest,
-  getNetworkValidatorTotal,
+  getActiveValidatorTotal,
   getTotalTxTracked,
 } from '../api';
 
@@ -141,8 +141,8 @@ function useLiveStats() {
     getChains({ network: 'mainnet' })
       .then((c) => set({ chains: c.length > 0 ? c.length : null }))
       .catch(() => set({ chains: null }));
-    getNetworkValidatorTotal()
-      .then((v) => set({ validators: v.totalValidators > 0 ? v.totalValidators : null }))
+    getActiveValidatorTotal()
+      .then((v) => set({ validators: v }))
       .catch(() => set({ validators: null }));
     getNetworkTxCountLatest()
       .then((t) => set(t && t.value > 0 ? { tx: t.value, txChains: t.chainCount } : { tx: null }))
