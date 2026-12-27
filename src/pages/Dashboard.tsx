@@ -23,7 +23,7 @@ import {
   getCategories,
   getChains,
   getNetworkTxCountHistory,
-  getNetworkValidatorTotal,
+  getActiveValidatorTotal,
   getTPSHistory,
   getAllChainsTpsHistory,
   getTeleporterMessages,
@@ -422,10 +422,10 @@ export function Dashboard() {
   useEffect(() => {
     async function fetchMetrics() {
       try {
-        const [tpsRaw, txRaw, validatorTotal] = await Promise.all([
+        const [tpsRaw, txRaw, validators] = await Promise.all([
           getTPSHistory(60),
           getNetworkTxCountHistory(60),
-          getNetworkValidatorTotal(),
+          getActiveValidatorTotal(),
         ]);
         const tpsHistory: HistoryPoint[] = (tpsRaw || [])
           .map((p) => ({ timestamp: p.timestamp, value: Number(p.totalTps) || 0, chainCount: p.chainCount }))
@@ -433,7 +433,6 @@ export function Dashboard() {
         const txHistory: HistoryPoint[] = (txRaw || [])
           .map((p) => ({ timestamp: p.timestamp, value: Number(p.value) || 0, chainCount: p.chainCount }))
           .sort((a, b) => a.timestamp - b.timestamp);
-        const validators = validatorTotal?.totalValidators ?? null;
         setMetrics((prev) => {
           // Skip the state update (and the re-render it triggers) when the poll
           // returns the same data — compare length + latest point of each series.
