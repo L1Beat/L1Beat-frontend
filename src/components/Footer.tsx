@@ -3,6 +3,7 @@ import { Github, Mail } from 'lucide-react';
 import { siX } from 'simple-icons/icons';
 import { useTheme } from '../hooks/useTheme';
 import { L1BeatLogo } from './L1BeatLogo';
+import { HolidayFooterSnow, HolidayGreeting, HolidayTreeline } from '../season/Holiday';
 
 type FooterLink = { label: string; to?: string; href?: string };
 
@@ -87,7 +88,8 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative mt-auto border-t border-border bg-background text-foreground">
+    <footer className="relative isolate mt-auto border-t border-border bg-background text-foreground">
+      <HolidayFooterSnow />
       <div className="relative mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6">
         {/* The L1Beat pulse, drawn into the footer's top rule. */}
         <svg
@@ -142,9 +144,11 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="border-t border-border py-4 text-[11px] text-muted-foreground">
+        <div className="relative border-t border-border py-4 text-[11px] text-muted-foreground">
+          <HolidayTreeline />
           <p>
             © <span className="num">{year}</span> L1Beat
+            <HolidayGreeting />
           </p>
         </div>
       </div>
