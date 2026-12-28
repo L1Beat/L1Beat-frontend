@@ -5,6 +5,7 @@ import { Chain } from '../types';
 import { RefreshCw, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { LoadingSpinner } from './LoadingSpinner';
+import { HolidayNodeHat } from '../season/Holiday';
 
 /**
  * Radial map of the network: C-Chain in the middle, every L1 with validators
@@ -751,6 +752,7 @@ export function NetworkTopologyGraph({
                     {chain.chainName.charAt(0).toUpperCase()}
                   </span>
                 </div>
+                {isCenter && <HolidayNodeHat />}
               </div>
             </div>
           );
