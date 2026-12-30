@@ -2202,7 +2202,8 @@ export async function getEvmFeesBurnedSpan(
   from: Date,
   to: Date,
 ): Promise<FeeBurnPoint[] | null> {
-  const step = { day: 1, week: 7, month: 31 }[granularity] * 86_400_000;
+  // The shortest month, so a page can never hold more than 100 of them.
+  const step = { day: 1, week: 7, month: 28 }[granularity] * 86_400_000;
   const pages: [Date, Date][] = [];
   // Contiguous pages: each starts the day after the previous one ends.
   for (let end = to.getTime(); end >= from.getTime(); ) {
