@@ -2229,6 +2229,40 @@ export interface BurnedTotal {
   updated_at: string;
 }
 
+/** Burned nAVAX by source. null means the source isn't counted yet, not zero. */
+export interface BurnedBySource {
+  c_chain_tx_fees: string | null;
+  c_chain_import_export_fees: string | null;
+  x_chain_tx_fees: string | null;
+  p_chain_tx_fees: string | null;
+  l1_validator_fees: string | null;
+}
+export interface NetworkBurnSeries {
+  granularity: 'day' | 'week' | 'month';
+  unit: 'nAVAX';
+  /** Last complete UTC day included, so the newest week or month can be partial. */
+  through: string;
+  series: { period: string; total_burned: string; by_source: BurnedBySource }[]; // oldest first
+}
+
+/** AVAX burned per period across every chain and source: the newest `limit` periods. */
+export async function getNetworkBurnSeries(
+  granularity: 'day' | 'week' | 'month',
+  limit: number,
+): Promise<NetworkBurnSeries | null> {
+  return fetchExternalWithCache(`network-burn-${granularity}-${limit}`, async () => {
+    try {
+      const response = await fetchExternalWithRetry<{ data: NetworkBurnSeries }>(
+        `${L1BEAT_EXTERNAL_API}/api/v1/metrics/burned/timeseries?granularity=${granularity}&limit=${limit}`,
+      );
+      return response.data?.series?.length ? response.data : null;
+    } catch (error) {
+      console.error('Network burn series fetch error:', error);
+      return null;
+    }
+  }, 5 * 60 * 1000);
+}
+
 // --- Staking (Primary Network) ----------------------------------------------
 // Stake amounts in these endpoints are nAVAX decimal strings: totals pass 2^53.
 
