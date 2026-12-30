@@ -554,27 +554,26 @@ async function loadBurnRows(granularity: 'day' | 'week' | 'month', limit: number
   const yesterday = new Date(Date.now() - DAY_MS);
   const [net, tx, recent] = await Promise.all([
     getNetworkBurnSeries(granularity, limit),
-    granularity === 'month'
-      ? getEvmFeesBurned(43114, { granularity, limit: 100 }).then((r) => r?.series ?? null)
-      : getEvmFeesBurnedSpan(
-          43114,
-          granularity,
-          granularity === 'week' ? new Date('2020-09-01T00:00:00Z') : new Date(yesterday.getTime() - limit * DAY_MS),
-          yesterday,
-        ),
+    getEvmFeesBurnedSpan(
+      43114,
+      granularity,
+      granularity === 'day' ? new Date(yesterday.getTime() - limit * DAY_MS) : new Date('2020-09-01T00:00:00Z'),
+      yesterday,
+    ),
     granularity === 'day' ? Promise.resolve([]) : getEvmFeesBurned(43114, { granularity: 'day', limit: 60 }).then((r) => r?.series ?? null),
   ]);
   if (!net || !tx || !recent) return null;
   const tips = new Map(tx.map((p) => [dayOf(p.period), nAvaxToAvax(p.priority_fee_burned)]));
   const through = dayOf(net.through);
-  const rows = net.series.map((p): BurnRow => {
+  const newest = net.series.length - 1;
+  const rows = net.series.map((p, i): BurnRow => {
     const key = dayOf(p.period);
     const src = p.by_source;
     const total = nAvaxToAvax(p.total_burned);
     const txFees = nAvaxToAvax(src.c_chain_tx_fees);
-    const tip =
-      tips.get(key) ??
-      recent.filter((d) => dayOf(d.period) >= key && dayOf(d.period) <= through).reduce((s, d) => s + nAvaxToAvax(d.priority_fee_burned), 0);
+    // Only the newest period can be unfinished, so only it falls back to its days.
+    const soFar = i === newest ? recent.filter((d) => dayOf(d.period) >= key && dayOf(d.period) <= through) : [];
+    const tip = Math.min(txFees, tips.get(key) ?? soFar.reduce((s, d) => s + nAvaxToAvax(d.priority_fee_burned), 0));
     return {
       period: key,
       total,
@@ -1023,11 +1022,17 @@ function ByYear({ facts }: { facts: BurnFacts }) {
     return [...out].map(([year, v]) => ({ year, ...v })).reverse();
   }, [facts.months, facts.through]);
   const first = facts.months[0]?.period;
-  const last = facts.months[facts.months.length - 1]?.period;
+  const lastRow = facts.months[facts.months.length - 1];
+  const last = lastRow?.period;
   const max = Math.max(1, ...years.map((y) => y.total));
   const all = years.reduce((s, y) => s + y.total, 0);
   const span = (year: string) => {
     const f = first?.startsWith(year) ? format(parseISO(first), 'MMM') : 'Jan';
+    // The running year says how far it goes, even in December.
+    if (last?.startsWith(year) && facts.through && monthIsPartial(lastRow, facts.through)) {
+      const end = format(parseISO(facts.through), 'MMM d');
+      return f === 'Jan' ? `to ${end}` : `${f} to ${end}`;
+    }
     const l = last?.startsWith(year) ? format(parseISO(last), 'MMM') : 'Dec';
     return f === 'Jan' && l === 'Dec' ? null : f === l ? f : `${f} to ${l}`;
   };
