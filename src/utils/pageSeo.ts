@@ -72,7 +72,7 @@ export const PAGE_SEO = {
   },
   burn: {
     title: 'AVAX Burn: Live Avalanche Fee Burn',
-    description: 'Live AVAX burned on Avalanche, streamed block by block. Every C-Chain fee, base fee and priority tip, is burned.',
+    description: 'All AVAX burned on Avalanche: a live total, daily history, and the split between C-Chain fees, L1 validator fees and other sources.',
     url: '/burn',
     image: '/og/burn.png',
   },
