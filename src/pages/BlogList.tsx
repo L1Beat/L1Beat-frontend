@@ -134,13 +134,13 @@ export function BlogList() {
 
   // Native posts are few and all known up front; Substack posts arrive in pages.
   // Merge them by date, keeping native posts older than the last loaded
-  // Substack post for a later page.
-  const oldestLoaded = hasMore && posts.length > 0 ? posts[posts.length - 1].publishedAt : null;
+  // Substack post for a later page. Native posts only have a day, so compare days.
+  const oldestLoaded = hasMore && posts.length > 0 ? posts[posts.length - 1].publishedAt.slice(0, 10) : null;
   const items: ListItem[] = [
     ...posts.map(fromSubstack),
     ...nativePosts
       .filter((p) => !selectedTag || p.tags.includes(selectedTag))
-      .filter((p) => !oldestLoaded || new Date(p.publishedAt) >= new Date(oldestLoaded))
+      .filter((p) => !oldestLoaded || p.publishedAt.slice(0, 10) >= oldestLoaded)
       .map(fromNative),
   ].sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
   const featured = items[0];
