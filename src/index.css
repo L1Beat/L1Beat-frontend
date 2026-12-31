@@ -958,3 +958,184 @@
   .liquid-sheet-in { animation: liquid-sheet-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1); transform-origin: 50% 100%; }
   @media (prefers-reduced-motion: reduce) { .liquid-sheet-in { animation: none; } }
 }
+
+/* Native report posts (src/components/report). Full-width sections, prose
+   held to a readable measure; numbers use the mono face like the rest of the site. */
+@layer components {
+  .report-prose {
+    @apply text-[14px] leading-[1.65] text-foreground/85;
+  }
+  /* The body starts level with the section title. */
+  .report-prose > :first-child,
+  .report-prose > :first-child > :first-child {
+    @apply mt-0;
+  }
+  .report-prose p,
+  .report-prose ul {
+    @apply mb-3.5 max-w-[84ch];
+  }
+  /* On wide screens prose runs in two columns, but a paragraph, list item
+     or callout is never split between them. Tables, charts, headings and
+     panels span both columns and restart the flow below them. */
+  @media (min-width: 900px) {
+    .report-prose {
+      column-count: 2;
+      column-gap: 3rem;
+    }
+    .report-prose > p,
+    .report-prose > .report-callout,
+    .report-prose li {
+      break-inside: avoid;
+    }
+    .report-prose > :not(p):not(ul):not(ol):not(.report-callout) {
+      column-span: all;
+    }
+    /* A paragraph standing alone between two full-width blocks would fill
+       only the left column; it reads as one full-width line block instead. */
+    .report-prose
+      > :is(p, .report-callout):is(:first-child, :not(p, ul, ol, .report-callout) + *):is(
+        :last-child,
+        :not(:has(+ :is(p, ul, ol, .report-callout)))
+      ) {
+      column-span: all;
+    }
+  }
+  .report-prose ul {
+    @apply list-disc pl-5 space-y-1.5;
+  }
+  .report-prose li::marker {
+    @apply text-muted-foreground;
+  }
+  .report-prose h3 {
+    @apply mt-6 mb-2 text-[14.5px] leading-snug font-semibold text-foreground;
+  }
+  .report-prose b,
+  .report-prose strong {
+    @apply font-semibold text-foreground;
+  }
+  .report-prose a {
+    @apply underline underline-offset-[3px] decoration-foreground/30 hover:decoration-foreground;
+  }
+  .report-prose code {
+    @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
+  }
+  /* Commands to copy: one scrolling block, never wrapped. */
+  .report-prose pre {
+    @apply my-3 overflow-x-auto rounded border border-border bg-muted/60 p-3 text-[12px] leading-relaxed whitespace-pre;
+  }
+  .report-prose pre code {
+    @apply bg-transparent p-0 text-[inherit] rounded-none;
+  }
+  .report-prose table {
+    @apply w-full border-collapse text-[12.5px] leading-snug my-4;
+  }
+  .report-prose th {
+    @apply py-1.5 px-3 text-left text-[11px] font-medium text-muted-foreground border-b border-foreground/70 align-bottom;
+  }
+  .report-prose td {
+    @apply py-1.5 px-3 border-b border-border align-top;
+  }
+  .report-prose th:first-child,
+  .report-prose td:first-child {
+    @apply pl-0;
+  }
+  .report-prose th:last-child,
+  .report-prose td:last-child {
+    @apply pr-0;
+  }
+  .report-prose th.n,
+  .report-prose td.n {
+    @apply text-right font-mono tabular-nums whitespace-nowrap;
+  }
+  /* Headers may wrap so wide tables fit; row labels keep a sensible width. */
+  .report-prose th.n {
+    @apply whitespace-normal;
+  }
+  .report-prose td:first-child {
+    @apply min-w-[7.5rem];
+  }
+  .report-prose tr.hl td {
+    @apply bg-accent/60;
+  }
+  /* Two equal, top-aligned columns across the full width. */
+  .report-cols {
+    @apply grid grid-cols-1 min-[900px]:grid-cols-2 gap-x-12 gap-y-1 items-start;
+  }
+  /* Both columns start level, even when one opens with a callout. */
+  .report-prose .report-cols > *,
+  .report-prose .report-cols > * > :first-child {
+    @apply mt-0;
+  }
+  .report-callout {
+    @apply my-5 border-l-2 border-foreground bg-muted/40 px-4 py-3 rounded-r-md;
+  }
+  .report-callout p {
+    @apply max-w-[64ch];
+  }
+  .report-callout p:last-child {
+    @apply mb-0;
+  }
+  /* Collapsed technical notes, e.g. under the simulator. */
+  .report-prose details.report-more {
+    @apply mt-4 border-t border-border pt-3;
+  }
+  .report-prose details.report-more > summary {
+    @apply cursor-pointer select-none text-[12px] font-medium text-muted-foreground hover:text-foreground;
+  }
+  .report-prose details.report-more[open] > summary {
+    @apply mb-2 text-foreground;
+  }
+  .report-note {
+    @apply text-[13px] leading-relaxed text-foreground/75 -mt-1 mb-5 max-w-[90ch];
+  }
+  .report-recs {
+    @apply grid grid-cols-1 xl:grid-cols-2 gap-4 my-4;
+  }
+  .report-recs > div {
+    @apply rounded-md border border-border bg-card p-4;
+  }
+  .report-recs h3 {
+    @apply mt-0;
+  }
+  .report-legend {
+    @apply flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-foreground/75 mb-4;
+  }
+  .report-legend i {
+    @apply inline-block w-2.5 h-2.5 rounded-[2px] mr-1.5 align-[-1px];
+  }
+  /* Wide tables become one card per row on phones, each cell labelled. */
+  @media (max-width: 640px) {
+    .report-prose table.stack thead {
+      @apply hidden;
+    }
+    .report-prose table.stack tr {
+      @apply grid py-3 border-b border-border;
+    }
+    /* The label floats left at a fixed share and the value flows beside it,
+       so long names, long values and values mixing text, links and code all
+       wrap instead of crowding each other or running off the card. */
+    .report-prose table.stack td {
+      @apply block border-0 py-0.5 px-0 text-right whitespace-normal [overflow-wrap:anywhere];
+    }
+    .report-prose table.stack td::after {
+      content: '';
+      @apply block clear-both;
+    }
+    .report-prose table.stack td.group {
+      @apply text-left pt-3;
+    }
+    .report-prose table.stack td.group::before {
+      content: none;
+    }
+    .report-prose table.stack td::before {
+      content: attr(data-l);
+      @apply float-left w-[42%] pr-3 text-muted-foreground text-left font-sans font-normal [overflow-wrap:normal];
+    }
+    .report-prose table.stack td:first-child {
+      @apply font-semibold justify-start text-left;
+    }
+    .report-prose table.stack td:first-child::before {
+      @apply hidden;
+    }
+  }
+}

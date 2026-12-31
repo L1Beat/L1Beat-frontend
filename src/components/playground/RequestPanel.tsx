@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Play, Loader2, Copy, Check, Bookmark, BookmarkCheck } from 'lucide-react';
 import { EndpointDef, ParamDef } from './endpointCatalog';
 import { SmartParamInput } from './SmartParamInput';
+import { useMetricCatalogParam } from './useMetricCatalog';
 
 interface RequestPanelProps {
   endpoint: EndpointDef;
@@ -124,7 +125,13 @@ export function RequestPanel({
     setSnippetTab(tab);
     try { localStorage.setItem(SNIPPET_TAB_KEY, tab); } catch { /* ignore */ }
   };
-  const pathParams: ParamDef[] = endpoint.params.filter((p) => p.kind === 'path');
+  // Timeseries Data reads its metric list and definitions from the API.
+  const isTimeseries = endpoint.id === 'metrics-timeseries-data';
+  const metricParam = endpoint.params.find((p) => p.name === 'metric') ?? endpoint.params[0];
+  const liveMetricParam = useMetricCatalogParam(metricParam, params.chainId, isTimeseries && metricParam?.name === 'metric');
+  const pathParams: ParamDef[] = endpoint.params
+    .filter((p) => p.kind === 'path')
+    .map((p) => (p === metricParam ? liveMetricParam : p));
   const queryParams: ParamDef[] = endpoint.params.filter((p) => p.kind === 'query');
 
   const requiredQueryParams = queryParams.filter((p) => p.required);

@@ -5,7 +5,7 @@ import { PAGE_SEO } from '../utils/pageSeo';
 import { format, parseISO } from 'date-fns';
 import { SegmentedControl, Sparkline, StatStrip } from '../components/instrument';
 import type { StatItem } from '../components/instrument';
-import { getBurnedTotal, getEvmFeesBurned, getEvmFeesBurnedSpan, getStakingSummary, getTreasuries, nAvaxToAvax } from '../api';
+import { getBurnedTotal, getEvmFeesBurned, getEvmFeesBurnedSpan, getNetworkBurnSeries, getStakingSummary, getTreasuries, nAvaxToAvax } from '../api';
 import type { FeeBurnPoint } from '../api';
 import { chartPointerProps } from '../utils/chartPointer';
 
@@ -518,66 +518,143 @@ function compact(v: number): string {
   if (a >= 1e9) return `${trim(v / 1e9)}B`;
   if (a >= 1e6) return `${trim(v / 1e6)}M`;
   if (a >= 1e3) return `${trim(v / 1e3)}K`;
+  if (a > 0 && a < 1) return v.toFixed(2);
   return a >= 100 ? v.toFixed(0) : trim(v);
 }
-const sumBurned = (pts: FeeBurnPoint[]) => pts.reduce((s, p) => s + nAvaxToAvax(p.total_burned), 0);
+
+/** One period's burn across the network, in AVAX. */
+interface BurnRow {
+  /** UTC date the period starts, date only so every time zone shows the same day. */
+  period: string;
+  total: number;
+  /** The two parts of C-Chain transaction fees. */
+  base: number;
+  tip: number;
+  /** Everything else: the four sources below, together. */
+  other: number;
+  l1: number;
+  io: number;
+  p: number;
+  /** null until the X-Chain's history is counted. */
+  x: number | null;
+}
+interface BurnRows {
+  rows: BurnRow[];
+  /** Last complete UTC day counted, e.g. 2026-12-29. */
+  through: string;
+}
+const DAY_MS = 86_400_000;
+const dayOf = (iso: string) => iso.slice(0, 10);
+const sumOf = (rows: BurnRow[], pick: (r: BurnRow) => number) => rows.reduce((s, r) => s + pick(r), 0);
+
+// The network series has every source but not the base fee and tip split, which
+// only the C-Chain series has, so the two are joined by period. The C-Chain
+// series leaves out the current week or month; its days fill that in.
+async function loadBurnRows(granularity: 'day' | 'week' | 'month', limit: number): Promise<BurnRows | null> {
+  const yesterday = new Date(Date.now() - DAY_MS);
+  const [net, tx, recent] = await Promise.all([
+    getNetworkBurnSeries(granularity, limit),
+    getEvmFeesBurnedSpan(
+      43114,
+      granularity,
+      granularity === 'day' ? new Date(yesterday.getTime() - limit * DAY_MS) : new Date('2020-09-01T00:00:00Z'),
+      yesterday,
+    ),
+    granularity === 'day' ? Promise.resolve([]) : getEvmFeesBurned(43114, { granularity: 'day', limit: 60 }).then((r) => r?.series ?? null),
+  ]);
+  if (!net || !tx || !recent) return null;
+  const tips = new Map(tx.map((p) => [dayOf(p.period), nAvaxToAvax(p.priority_fee_burned)]));
+  const through = dayOf(net.through);
+  const newest = net.series.length - 1;
+  const rows = net.series.map((p, i): BurnRow => {
+    const key = dayOf(p.period);
+    const src = p.by_source;
+    const total = nAvaxToAvax(p.total_burned);
+    const txFees = nAvaxToAvax(src.c_chain_tx_fees);
+    // Only the newest period can be unfinished, so only it falls back to its days.
+    const soFar = i === newest ? recent.filter((d) => dayOf(d.period) >= key && dayOf(d.period) <= through) : [];
+    const tip = Math.min(txFees, tips.get(key) ?? soFar.reduce((s, d) => s + nAvaxToAvax(d.priority_fee_burned), 0));
+    return {
+      period: key,
+      total,
+      base: Math.max(0, txFees - tip),
+      tip,
+      other: Math.max(0, total - txFees),
+      l1: nAvaxToAvax(src.l1_validator_fees),
+      io: nAvaxToAvax(src.c_chain_import_export_fees),
+      p: nAvaxToAvax(src.p_chain_tx_fees),
+      x: src.x_chain_tx_fees == null ? null : nAvaxToAvax(src.x_chain_tx_fees),
+    };
+  });
+  return { rows, through };
+}
+/** Whether a month's row stops before the month does. */
+const monthIsPartial = (r: BurnRow, through: string) => {
+  const d = parseISO(r.period);
+  return through < format(new Date(d.getFullYear(), d.getMonth() + 1, 0), 'yyyy-MM-dd');
+};
 
 interface BurnFacts {
+  /** C-Chain transaction fees only: no other source is counted by the hour. */
   last24h: number | null;
+  latestDay: number | null;
   last30d: number | null;
   prior30d: number | null;
-  busiestMonth: { period: string; avax: number } | null;
+  busiestMonth: BurnRow | null;
   /** Total AVAX supply, for the share already burned. */
   supplyAvax: number | null;
   price: number | null;
-  /** Oldest first: the last 24 hours, 60 days and every complete month. */
+  /** Last complete UTC day in `days` and `months`. */
+  through: string | null;
+  /** Oldest first: the C-Chain's last 24 hours, then 60 days and every month across the network. */
   hours: FeeBurnPoint[];
-  days: FeeBurnPoint[];
-  months: FeeBurnPoint[];
-  /** All-time base fee and priority tip, in AVAX. */
-  cumulative: { base: number; tip: number } | null;
+  days: BurnRow[];
+  months: BurnRow[];
+  /** The network series couldn't be loaded. */
+  failed: boolean;
 }
 
 // Loaded once: the rolling totals, the busiest month, supply and price.
 function useBurnFacts(): BurnFacts {
   const [facts, setFacts] = useState<BurnFacts>({
     last24h: null,
+    latestDay: null,
     last30d: null,
     prior30d: null,
     busiestMonth: null,
     supplyAvax: null,
     price: null,
+    through: null,
     hours: [],
     days: [],
     months: [],
-    cumulative: null,
+    failed: false,
   });
   useEffect(() => {
     let alive = true;
     Promise.all([
       getEvmFeesBurned(43114, { granularity: 'hour', limit: 24 }),
-      getEvmFeesBurned(43114, { granularity: 'day', limit: 60 }),
-      getEvmFeesBurned(43114, { granularity: 'month', limit: 100 }),
+      loadBurnRows('day', 60),
+      loadBurnRows('month', 1000),
       getStakingSummary(),
       getTreasuries(),
-    ]).then(([hours, days, months, staking, treasuries]) => {
+    ]).then(([hours, daily, monthly, staking, treasuries]) => {
       if (!alive) return;
-      const d = days?.series ?? [];
-      const busiest = (months?.series ?? []).reduce<FeeBurnPoint | null>(
-        (m, p) => (!m || nAvaxToAvax(p.total_burned) > nAvaxToAvax(m.total_burned) ? p : m),
-        null,
-      );
+      const d = daily?.rows ?? [];
+      const months = monthly?.rows ?? [];
       setFacts({
-        last24h: hours?.series.length ? sumBurned(hours.series) : null,
-        last30d: d.length >= 30 ? sumBurned(d.slice(-30)) : null,
-        prior30d: d.length >= 60 ? sumBurned(d.slice(-60, -30)) : null,
-        busiestMonth: busiest ? { period: busiest.period, avax: nAvaxToAvax(busiest.total_burned) } : null,
+        last24h: hours?.series.length ? hours.series.reduce((s, p) => s + nAvaxToAvax(p.total_burned), 0) : null,
+        latestDay: d.length ? d[d.length - 1].total : null,
+        last30d: d.length >= 30 ? sumOf(d.slice(-30), (r) => r.total) : null,
+        prior30d: d.length >= 60 ? sumOf(d.slice(-60, -30), (r) => r.total) : null,
+        busiestMonth: months.reduce<BurnRow | null>((m, r) => (!m || r.total > m.total ? r : m), null),
         supplyAvax: staking ? nAvaxToAvax(staking.total_supply) : null,
         price: treasuries?.totals.avax_price_usd ?? null,
+        through: monthly?.through ?? daily?.through ?? null,
         hours: hours?.series ?? [],
         days: d,
-        months: months?.series ?? [],
-        cumulative: months ? { base: nAvaxToAvax(months.cumulative.base_fee_burned), tip: nAvaxToAvax(months.cumulative.priority_fee_burned) } : null,
+        months,
+        failed: !daily || !monthly,
       });
     });
     return () => {
@@ -594,18 +671,37 @@ const BURN_RANGES = [
   { value: 'all', label: 'All' },
 ] as const;
 type BurnRange = (typeof BURN_RANGES)[number]['value'];
-// Base fee and priority tip, the two parts of every C-Chain fee.
+// Base fee and priority tip, the two parts of every C-Chain transaction fee.
 const PARTS = [
-  { key: 'base_fee_burned', label: 'Base fee', color: '#d95926' },
-  { key: 'priority_fee_burned', label: 'Priority tip', color: '#d4a017' },
+  { key: 'base', label: 'C-Chain base fee', color: '#d95926' },
+  { key: 'tip', label: 'C-Chain priority tip', color: '#d4a017' },
 ] as const;
+// Everything that isn't a C-Chain transaction fee: under 1% of the total, so it gets a view of its own.
+const OTHER_COLOR = '#3987e5';
+const OTHER_SOURCES = [
+  { key: 'l1', label: 'L1 validator fees', color: '#3987e5' },
+  { key: 'io', label: 'C-Chain imports and exports', color: '#199e70' },
+  { key: 'p', label: 'P-Chain transactions', color: '#9085e9' },
+  { key: 'x', label: 'X-Chain transactions', color: '#d55181' },
+] as const;
+const BURN_VIEWS = [
+  { value: 'all', label: 'All burned' },
+  { value: 'other', label: 'Other sources' },
+] as const;
+type BurnView = (typeof BURN_VIEWS)[number]['value'];
+const VIEW_PARTS = {
+  all: [...PARTS, { key: 'other', label: 'Other sources', color: OTHER_COLOR }],
+  other: OTHER_SOURCES,
+} as const;
 const HM = { top: 10, right: 8, bottom: 24, left: 48 };
 
-// Burned per day, split into base fee and priority tip. All history comes as
-// weeks, where daily bars would be thinner than a pixel.
+// Burned per day: everything together, or only what isn't a C-Chain transaction
+// fee, which is too small to see beside it. All history comes as weeks, where
+// daily bars would be thinner than a pixel.
 function BurnHistory() {
   const [range, setRange] = useState<BurnRange>('90');
-  const [data, setData] = useState<{ range: BurnRange; points: FeeBurnPoint[] } | null>(null);
+  const [view, setView] = useState<BurnView>('all');
+  const [data, setData] = useState<({ range: BurnRange } & BurnRows) | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [hover, setHover] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -620,16 +716,12 @@ function BurnHistory() {
   useEffect(() => {
     let alive = true;
     setState('loading');
-    const yesterday = new Date(Date.now() - 86_400_000);
-    const load =
-      range === 'all'
-        ? getEvmFeesBurnedSpan(43114, 'week', new Date('2020-09-01T00:00:00Z'), yesterday)
-        : getEvmFeesBurnedSpan(43114, 'day', new Date(yesterday.getTime() - (Number(range) - 1) * 86_400_000), yesterday);
-    load.then((points) => {
+    const load = range === 'all' ? loadBurnRows('week', 5000) : loadBurnRows('day', Number(range));
+    load.then((loaded) => {
       if (!alive) return;
       // On failure, drop the old range too, so the chart never shows data the control no longer describes.
-      setData(points ? { range, points } : null);
-      setState(points ? 'ready' : 'error');
+      setData(loaded ? { range, ...loaded } : null);
+      setState(loaded ? 'ready' : 'error');
     });
     return () => {
       alive = false;
@@ -637,11 +729,14 @@ function BurnHistory() {
   }, [range]);
 
   const weekly = data?.range === 'all';
-  const points = useMemo(() => data?.points ?? [], [data]);
+  const points = useMemo(() => data?.rows ?? [], [data]);
+  // A source with nothing counted yet is left out rather than drawn as zero.
+  const parts = VIEW_PARTS[view].filter((part) => part.key !== 'x' || points.some((p) => p.x != null));
+  const valueOf = (p: BurnRow) => (view === 'all' ? p.total : p.other);
   const H = 240;
   const geom = useMemo(() => {
     if (!points.length || !W) return null;
-    const peak = Math.max(...points.map((p) => nAvaxToAvax(p.total_burned)), 1);
+    const peak = Math.max(...points.map((p) => (view === 'all' ? p.total : p.other)), 1);
     const raw = peak / 4;
     const mag = Math.pow(10, Math.floor(Math.log10(raw)));
     const tick = ([1, 2, 2.5, 5, 10].find((k) => k * mag >= raw) ?? 10) * mag;
@@ -652,14 +747,14 @@ function BurnHistory() {
     const x = (i: number) => HM.left + slot * i + (slot - barW) / 2;
     const y = (v: number) => HM.top + (H - HM.top - HM.bottom) * (1 - v / maxY);
     return { x, y, slot, barW, ticks, labelEvery: Math.ceil(points.length / (W < 600 ? 4 : 8)) };
-  }, [points, W]);
+  }, [points, W, view]);
   const active = hover != null ? points[hover] : null;
-  const total = sumBurned(points);
+  const total = sumOf(points, valueOf);
   // The newest week usually isn't over; count the complete days it holds so far.
-  const today = Math.floor(Date.now() / 86_400_000) * 86_400_000;
-  const daysIn = (p: FeeBurnPoint) => Math.min(7, Math.max(1, Math.round((today - Date.parse(p.period)) / 86_400_000)));
-  const partial = (p: FeeBurnPoint) => weekly && daysIn(p) < 7;
-  const when = (p: FeeBurnPoint) =>
+  const throughMs = data ? Date.parse(data.through) : 0;
+  const daysIn = (p: BurnRow) => Math.min(7, Math.max(1, Math.round((throughMs - Date.parse(p.period)) / DAY_MS) + 1));
+  const partial = (p: BurnRow) => weekly && daysIn(p) < 7;
+  const when = (p: BurnRow) =>
     weekly
       ? `Week of ${format(parseISO(p.period), 'MMM d, yyyy')}${partial(p) ? ` (partial, ${daysIn(p)} ${daysIn(p) === 1 ? 'day' : 'days'})` : ''}`
       : format(parseISO(p.period), 'EEE, MMM d, yyyy');
@@ -670,33 +765,38 @@ function BurnHistory() {
         <div>
           <h2 className="text-[14px] font-semibold text-foreground">Burned over time</h2>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            AVAX burned per {weekly ? 'week' : 'day'} on the C-Chain, split into the base fee and the priority tip.
+            {view === 'all'
+              ? `AVAX burned per ${weekly ? 'week' : 'day'} across Avalanche.`
+              : `AVAX burned per ${weekly ? 'week' : 'day'} outside C-Chain transaction fees, on its own scale.`}
           </p>
         </div>
-        <SegmentedControl size="xs" value={range} options={BURN_RANGES} onChange={setRange} ariaLabel="Burn history range" />
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedControl size="xs" value={view} options={BURN_VIEWS} onChange={setView} ariaLabel="Burn sources shown" />
+          <SegmentedControl size="xs" value={range} options={BURN_RANGES} onChange={setRange} ariaLabel="Burn history range" />
+        </div>
       </header>
       <div className={`px-4 sm:px-5 pb-5 pt-3 transition-opacity ${state === 'loading' && data ? 'opacity-50' : ''}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-2">
           <div>
             <div className="num text-[22px] leading-7 font-medium text-foreground">
-              {points.length ? `${compact(active ? nAvaxToAvax(active.total_burned) : total)} AVAX` : '—'}
+              {points.length ? `${compact(active ? valueOf(active) : total)} AVAX` : '—'}
             </div>
             <div className="text-[11px] text-muted-foreground">
               {active
                 ? when(active)
                 : points.length
-                  ? `burned ${format(parseISO(points[0].period), 'MMM d, yyyy')} to ${format(parseISO(points[points.length - 1].period), 'MMM d, yyyy')}${weekly ? '; bars are weeks' : ''}`
+                  ? `burned ${format(parseISO(points[0].period), 'MMM d, yyyy')} to ${format(parseISO(data!.through), 'MMM d, yyyy')}${weekly ? '; bars are weeks' : ''}`
                   : state === 'error'
                     ? "Burn history couldn't be loaded. Try again in a minute."
                     : ' '}
             </div>
           </div>
-          <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
-            {PARTS.map((part) => (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+            {parts.map((part) => (
               <span key={part.key} className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm" style={{ background: part.color }} />
                 {part.label}
-                {active && <span className="num text-foreground">{compact(nAvaxToAvax(active[part.key]))}</span>}
+                {active && <span className="num text-foreground">{compact(active[part.key] ?? 0)}</span>}
               </span>
             ))}
           </div>
@@ -719,7 +819,7 @@ function BurnHistory() {
                 setHover,
               })}
               role="img"
-              aria-label={`AVAX burned per ${weekly ? 'week' : 'day'}, base fee and priority tip`}
+              aria-label={`AVAX burned per ${weekly ? 'week' : 'day'}: ${parts.map((part) => part.label).join(', ')}`}
             >
               {geom.ticks.map((t) => (
                 <g key={t}>
@@ -733,8 +833,8 @@ function BurnHistory() {
                 let run = 0;
                 return (
                   <g key={p.period} opacity={(hover != null && hover !== i ? 0.45 : 1) * (partial(p) ? 0.5 : 1)}>
-                    {PARTS.map((part) => {
-                      const v = nAvaxToAvax(p[part.key]);
+                    {parts.map((part) => {
+                      const v = p[part.key] ?? 0;
                       if (v <= 0) return null;
                       const y0 = geom.y(run);
                       run += v;
@@ -779,6 +879,8 @@ const Pending = ({ rows = 3 }: { rows?: number }) => (
   <div className="px-4 sm:px-5 pb-5 space-y-2">{Array.from({ length: rows }, (_, i) => <div key={i} className="h-8 rounded bg-muted/50 animate-pulse" />)}</div>
 );
 
+const LoadFailed = () => <p className="px-4 sm:px-5 pb-5 text-[12px] text-muted-foreground">This couldn't be loaded. Try again in a minute.</p>;
+
 /** One bar split into base fee and priority tip. */
 function SplitBar({ base, tip, label }: { base: number; tip: number; label: string }) {
   const b = pctOf(base, base + tip);
@@ -798,17 +900,17 @@ function SplitBar({ base, tip, label }: { base: number; tip: number; label: stri
   );
 }
 
-/** Where the burn comes from, all time against the last 30 days. */
+/** The two parts of C-Chain transaction fees, all time against the last 30 days. */
 function FeeSplit({ facts }: { facts: BurnFacts }) {
   const recent = facts.days.slice(-30);
-  const base30 = recent.reduce((s, p) => s + nAvaxToAvax(p.base_fee_burned), 0);
-  const tip30 = recent.reduce((s, p) => s + nAvaxToAvax(p.priority_fee_burned), 0);
+  const base30 = sumOf(recent, (r) => r.base);
+  const tip30 = sumOf(recent, (r) => r.tip);
   const tipShare30 = pctOf(tip30, base30 + tip30);
-  const all = facts.cumulative;
+  const all = facts.months.length ? { base: sumOf(facts.months, (r) => r.base), tip: sumOf(facts.months, (r) => r.tip) } : null;
   return (
-    <Card title="Base fee and priority tip" sub="Both parts of every C-Chain fee are burned">
+    <Card title="C-Chain base fee and priority tip" sub="Both parts of every C-Chain transaction fee are burned">
       {!all || !recent.length ? (
-        <Pending />
+        facts.failed ? <LoadFailed /> : <Pending />
       ) : (
         <div className="px-4 sm:px-5 pb-4 space-y-4">
           <p className="text-[12px] text-muted-foreground">
@@ -822,8 +924,8 @@ function FeeSplit({ facts }: { facts: BurnFacts }) {
               <li key={part.key} className="flex items-center gap-3 text-[12px]">
                 <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: part.color }} aria-hidden />
                 <span className="text-foreground flex-1">{part.label}</span>
-                <Sparkline data={recent.map((p) => nAvaxToAvax(p[part.key]))} width={72} height={18} color={part.color} fill />
-                <span className="num w-20 text-right text-foreground">{compact(part.key === 'base_fee_burned' ? base30 : tip30)} AVAX</span>
+                <Sparkline data={recent.map((r) => r[part.key])} width={72} height={18} color={part.color} fill />
+                <span className="num w-20 text-right text-foreground">{compact(part.key === 'base' ? base30 : tip30)} AVAX</span>
               </li>
             ))}
           </ul>
@@ -834,33 +936,110 @@ function FeeSplit({ facts }: { facts: BurnFacts }) {
   );
 }
 
+/** Every source of burned AVAX, all time and lately. */
+function BySource({ facts }: { facts: BurnFacts }) {
+  const recent = facts.days.slice(-30);
+  const all = sumOf(facts.months, (r) => r.total);
+  const sources = [
+    { label: 'C-Chain transactions', color: BASE, pick: (r: BurnRow): number | null => r.base + r.tip },
+    ...OTHER_SOURCES.map((o) => ({ label: o.label, color: o.color, pick: (r: BurnRow): number | null => r[o.key] })),
+  ];
+  const full = facts.through ? facts.months.filter((r) => !monthIsPartial(r, facts.through!)) : [];
+  const share = (v: number) => {
+    const s = pctOf(v, all);
+    return s > 0 && s < 0.01 ? '<0.01%' : `${s.toFixed(2)}%`;
+  };
+  return (
+    <Card title="By source" sub={facts.through ? `All AVAX burned through ${format(parseISO(facts.through), 'MMM d, yyyy')}` : 'All AVAX burned'}>
+      {!facts.months.length || !recent.length ? (
+        facts.failed ? <LoadFailed /> : <Pending rows={5} />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[12px]">
+            <thead>
+              <tr className="border-y border-border text-[11px] text-muted-foreground whitespace-nowrap">
+                <th className="text-left font-normal px-4 sm:px-5 py-2">Source</th>
+                <th className="text-left font-normal px-3 py-2 hidden sm:table-cell">Last 12 months</th>
+                <th className="text-right font-normal px-3 py-2">30d, AVAX</th>
+                <th className="text-right font-normal px-3 py-2">All time, AVAX</th>
+                <th className="text-right font-normal px-4 sm:px-5 py-2 hidden sm:table-cell">Of all burned</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {sources.map((src) => {
+                const counted = facts.months.some((r) => src.pick(r) != null);
+                const sum = (rows: BurnRow[]) => sumOf(rows, (r) => src.pick(r) ?? 0);
+                return (
+                  <tr key={src.label}>
+                    <td className="px-4 sm:px-5 py-2.5 text-foreground">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: src.color }} aria-hidden />
+                        {src.label}
+                      </span>
+                    </td>
+                    {counted ? (
+                      <>
+                        <td className="px-3 py-2.5 hidden sm:table-cell">
+                          <Sparkline data={full.slice(-12).map((r) => src.pick(r) ?? 0)} width={96} height={20} color={src.color} fill />
+                        </td>
+                        <td className="num text-right px-3 py-2.5 text-foreground">{compact(sum(recent))}</td>
+                        <td className="num text-right px-3 py-2.5 text-foreground">{compact(sum(facts.months))}</td>
+                        <td className="num text-right px-4 sm:px-5 py-2.5 text-muted-foreground hidden sm:table-cell">{share(sum(facts.months))}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="hidden sm:table-cell" />
+                        <td colSpan={2} className="text-right px-3 py-2.5 text-muted-foreground">Not counted yet</td>
+                        <td className="hidden sm:table-cell" />
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Calendar years from the monthly series, each with its months as a line. */
 function ByYear({ facts }: { facts: BurnFacts }) {
   const years = useMemo(() => {
-    const out = new Map<string, { base: number; tip: number; months: number[] }>();
-    for (const p of facts.months) {
-      const y = p.period.slice(0, 4);
-      const e = out.get(y) ?? { base: 0, tip: 0, months: [] };
-      e.base += nAvaxToAvax(p.base_fee_burned);
-      e.tip += nAvaxToAvax(p.priority_fee_burned);
-      e.months.push(nAvaxToAvax(p.total_burned));
+    const out = new Map<string, { base: number; tip: number; other: number; total: number; months: number[] }>();
+    for (const r of facts.months) {
+      const y = r.period.slice(0, 4);
+      const e = out.get(y) ?? { base: 0, tip: 0, other: 0, total: 0, months: [] };
+      e.base += r.base;
+      e.tip += r.tip;
+      e.other += r.other;
+      e.total += r.total;
+      // A month still running would end the line on a false drop.
+      if (!facts.through || !monthIsPartial(r, facts.through)) e.months.push(r.total);
       out.set(y, e);
     }
-    return [...out].map(([year, v]) => ({ year, ...v, total: v.base + v.tip })).reverse();
-  }, [facts.months]);
+    return [...out].map(([year, v]) => ({ year, ...v })).reverse();
+  }, [facts.months, facts.through]);
   const first = facts.months[0]?.period;
-  const last = facts.months[facts.months.length - 1]?.period;
+  const lastRow = facts.months[facts.months.length - 1];
+  const last = lastRow?.period;
   const max = Math.max(1, ...years.map((y) => y.total));
   const all = years.reduce((s, y) => s + y.total, 0);
   const span = (year: string) => {
     const f = first?.startsWith(year) ? format(parseISO(first), 'MMM') : 'Jan';
+    // The running year says how far it goes, even in December.
+    if (last?.startsWith(year) && facts.through && monthIsPartial(lastRow, facts.through)) {
+      const end = format(parseISO(facts.through), 'MMM d');
+      return f === 'Jan' ? `to ${end}` : `${f} to ${end}`;
+    }
     const l = last?.startsWith(year) ? format(parseISO(last), 'MMM') : 'Dec';
-    return f === 'Jan' && l === 'Dec' ? null : `${f} to ${l}`;
+    return f === 'Jan' && l === 'Dec' ? null : f === l ? f : `${f} to ${l}`;
   };
   return (
-    <Card title="By year" sub="Complete months only, so the current month isn't counted yet">
+    <Card title="By year" sub={facts.through ? `All sources, through ${format(parseISO(facts.through), 'MMM d, yyyy')}` : 'All sources'}>
       {!years.length ? (
-        <Pending rows={5} />
+        facts.failed ? <LoadFailed /> : <Pending rows={5} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-[12px] whitespace-nowrap">
@@ -868,7 +1047,7 @@ function ByYear({ facts }: { facts: BurnFacts }) {
               <tr className="border-y border-border text-[11px] text-muted-foreground">
                 <th className="text-left font-normal px-4 sm:px-5 py-2">Year</th>
                 <th className="text-right font-normal px-3 py-2">Burned, AVAX</th>
-                <th className="text-left font-normal px-3 py-2 w-[34%] hidden md:table-cell">Base fee and tip</th>
+                <th className="text-left font-normal px-3 py-2 w-[34%] hidden md:table-cell">Base fee, tip and other</th>
                 <th className="text-left font-normal px-3 py-2 hidden sm:table-cell">By month</th>
                 <th className="text-right font-normal px-4 sm:px-5 py-2">Of all burned</th>
               </tr>
@@ -882,11 +1061,12 @@ function ByYear({ facts }: { facts: BurnFacts }) {
                   </td>
                   <td className="num text-right px-3 py-2.5 text-foreground">{compact(y.total)}</td>
                   <td className="px-3 py-2.5 hidden md:table-cell">
-                    {/* Length is the year's total against the biggest year; the split is base fee then tip. */}
+                    {/* Length is the year's total against the biggest year; the split is base fee, tip, then other sources. */}
                     <div className="h-1.5 rounded-sm bg-muted overflow-hidden">
                       <div className="h-full flex" style={{ width: `${(y.total / max) * 100}%` }}>
                         <div style={{ width: `${pctOf(y.base, y.total)}%`, background: BASE }} />
                         <div style={{ width: `${pctOf(y.tip, y.total)}%`, background: TIP }} />
+                        <div style={{ width: `${pctOf(y.other, y.total)}%`, background: OTHER_COLOR }} />
                       </div>
                     </div>
                   </td>
@@ -905,20 +1085,20 @@ function ByYear({ facts }: { facts: BurnFacts }) {
 }
 
 function BusiestMonths({ facts }: { facts: BurnFacts }) {
-  const top = [...facts.months].sort((a, b) => nAvaxToAvax(b.total_burned) - nAvaxToAvax(a.total_burned)).slice(0, 6);
-  const max = top.length ? nAvaxToAvax(top[0].total_burned) : 1;
+  const top = [...facts.months].sort((a, b) => b.total - a.total).slice(0, 6);
+  const max = top.length ? top[0].total : 1;
   return (
-    <Card title="Busiest months" sub="Most AVAX burned in a calendar month">
+    <Card title="Busiest months" sub="Most AVAX burned in a calendar month, all sources">
       {!top.length ? (
-        <Pending />
+        facts.failed ? <LoadFailed /> : <Pending />
       ) : (
         <ol className="px-4 sm:px-5 pb-4 space-y-2.5">
           {top.map((p) => {
-            const v = nAvaxToAvax(p.total_burned);
+            const v = p.total;
             return (
               <li key={p.period} className="text-[12px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-foreground">{format(parseISO(p.period), 'MMMM yyyy')}</span>
+                  <span className="text-foreground">{format(parseISO(p.period), 'MMMM yyyy')}{facts.through && monthIsPartial(p, facts.through) ? ' so far' : ''}</span>
                   <span className="num text-foreground">{compact(v)} AVAX</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-sm bg-muted overflow-hidden">
@@ -940,7 +1120,7 @@ function LastDay({ facts }: { facts: BurnFacts }) {
   const peakIdx = values.reduce((m, v, i) => (v > values[m] ? i : m), 0);
   const peak = hours[peakIdx];
   return (
-    <Card title="Last 24 hours" sub="AVAX burned each hour, UTC">
+    <Card title="C-Chain, last 24 hours" sub="Transaction fees burned each hour, UTC">
       {!hours.length ? (
         <Pending rows={2} />
       ) : (
@@ -985,10 +1165,10 @@ export function Burn() {
   const burnedShare = facts.supplyAvax && totalAvax ? (totalAvax / facts.supplyAvax) * 100 : null;
   const stats: StatItem[] = [
     {
-      label: 'Burned, 24h',
-      value: facts.last24h != null ? `${compact(facts.last24h)} AVAX` : '—',
-      sub: usdAbout(facts.last24h),
-      tooltip: 'AVAX burned on the C-Chain over the last 24 full hours.',
+      label: facts.through ? `Burned, ${format(parseISO(facts.through), 'MMM d')}` : 'Burned, latest day',
+      value: facts.latestDay != null ? `${compact(facts.latestDay)} AVAX` : '—',
+      sub: usdAbout(facts.latestDay),
+      tooltip: 'AVAX burned across Avalanche on the latest complete UTC day.',
     },
     {
       label: 'Burned, 30d',
@@ -996,19 +1176,19 @@ export function Burn() {
       delta: change30d,
       deltaLabel: 'vs prior 30d',
       sub: change30d == null ? usdAbout(facts.last30d) : undefined,
-      tooltip: 'AVAX burned over the last 30 complete UTC days, against the 30 days before.',
+      tooltip: 'AVAX burned across Avalanche over the last 30 complete UTC days, against the 30 days before.',
     },
     {
       label: 'Share of supply',
       value: burnedShare != null ? `${burnedShare.toFixed(2)}%` : '—',
       sub: 'burned so far',
-      tooltip: 'All AVAX burned on the C-Chain as a share of the total AVAX supply.',
+      tooltip: 'All AVAX burned across Avalanche as a share of the total AVAX supply.',
     },
     {
       label: 'Busiest month',
       value: facts.busiestMonth ? format(parseISO(facts.busiestMonth.period), 'MMM yyyy') : '—',
-      sub: facts.busiestMonth ? `${compact(facts.busiestMonth.avax)} AVAX burned` : ' ',
-      tooltip: 'The calendar month with the most AVAX burned on the C-Chain.',
+      sub: facts.busiestMonth ? `${compact(facts.busiestMonth.total)} AVAX burned` : ' ',
+      tooltip: 'The calendar month with the most AVAX burned across Avalanche.',
     },
   ];
 
@@ -1037,7 +1217,7 @@ export function Burn() {
           <div className="flex items-baseline gap-3 min-w-0">
             <h1 className="text-[15px] leading-6 font-semibold text-foreground shrink-0">AVAX burn</h1>
             <p className="hidden lg:block text-[12px] text-muted-foreground truncate">
-              Every C-Chain fee, base fee and priority tip, is burned and removed from circulating supply.
+              Transaction fees and the fees L1 validators pay are burned, which removes them from supply for good.
             </p>
           </div>
           <button
@@ -1055,7 +1235,7 @@ export function Burn() {
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pb-16 pointer-events-none">
           <div className="inline-flex items-center gap-2 text-[13px] font-medium text-orange-700 dark:text-orange-200/90">
             <Flame className="w-4 h-4 text-orange-500 dark:text-orange-400" style={!reduced ? { animation: 'flameFlicker 1.4s ease-in-out infinite' } : undefined} />
-            Total AVAX burned on the C-Chain
+            Total AVAX burned on Avalanche
           </div>
           <div className="mt-6 mb-3">
             {totalNavax == null ? (
@@ -1076,6 +1256,9 @@ export function Burn() {
               .
             </p>
           )}
+          {facts.months.length > 0 && facts.months.every((r) => r.x == null) && (
+            <p className="mt-2 text-[12px] text-muted-foreground">X-Chain fees aren't counted yet.</p>
+          )}
           <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
             <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-up' : 'bg-amber-500'} ${connected && !reduced ? 'animate-pulse' : ''}`} />
             {connected ? 'Live, streaming C-Chain blocks' : 'Reconnecting'}
@@ -1094,6 +1277,7 @@ export function Burn() {
         <BurnHistory />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
           <div className="lg:col-span-2 space-y-5 min-w-0">
+            <BySource facts={facts} />
             <ByYear facts={facts} />
             <LiveFeed blocks={blocks} reduced={reduced} connected={connected} />
           </div>

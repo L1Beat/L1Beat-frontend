@@ -70,7 +70,7 @@ async function generate() {
 
     // 3. Load server entry
     const template = await fs.readFile(path.resolve(root, 'dist/index.html'), 'utf-8');
-    const { render, renderHead, getChainPages, staticPages } = await import(path.resolve(root, 'dist/server/entry-server.js'));
+    const { render, renderHead, getChainPages, staticPages, nativePosts = [] } = await import(path.resolve(root, 'dist/server/entry-server.js'));
 
     // When a page brings its own preview tags, drop the template's defaults so
     // crawlers don't see two conflicting sets. A page with only a title keeps
@@ -154,6 +154,12 @@ async function generate() {
         console.error('Failed to fetch blog routes', e);
     }
 
+    // Posts written in this repo render in full on the server.
+    for (const p of nativePosts) {
+      if (!routes.includes(p.url)) routes.push(p.url);
+    }
+    console.log(`Added ${nativePosts.length} native post routes`);
+
     // Skip ACP pages for now due to syntax highlighter SSR issues
     // They're technical content viewed by developers who can wait for client-side render
     // We can re-enable once we replace react-syntax-highlighter with a simpler solution
@@ -182,6 +188,37 @@ async function generate() {
               const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `https://l1beat.io${imageUrl}`;
               const description = post.excerpt || post.subtitle || '';
               const title = post.title || 'L1Beat - Avalanche L1 Analytics Platform';
+              // Same BlogPosting data as src/components/SEO.tsx, since this head
+              // replaces Helmet's for Substack posts.
+              const pageUrl = `https://l1beat.io${url}`;
+              const authorNames = post.authors?.length
+                  ? post.authors
+                  : post.authorProfiles?.length
+                    ? post.authorProfiles.map((a) => a.name)
+                    : post.author
+                      ? [post.author]
+                      : ['L1Beat'];
+              const articleLd = {
+                  '@context': 'https://schema.org',
+                  '@type': 'BlogPosting',
+                  headline: title,
+                  description,
+                  image: [fullImageUrl],
+                  url: pageUrl,
+                  mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+                  // publishedAt for both: the backend bumps updatedAt on every sync.
+                  ...(post.publishedAt && { datePublished: post.publishedAt, dateModified: post.publishedAt }),
+                  author: authorNames.map((name) =>
+                      name === 'L1Beat' ? { '@type': 'Organization', name, url: 'https://l1beat.io' } : { '@type': 'Person', name },
+                  ),
+                  publisher: {
+                      '@type': 'Organization',
+                      name: 'L1Beat',
+                      url: 'https://l1beat.io',
+                      logo: { '@type': 'ImageObject', url: 'https://l1beat.io/apple-touch-icon.png' },
+                  },
+                  ...(post.tags?.length && { keywords: post.tags.join(', ') }),
+              };
 
               helmetHead = `
                   <title>${title} | L1Beat</title>
@@ -199,6 +236,7 @@ async function generate() {
                   <meta name="twitter:image" content="${fullImageUrl}" />
                   <meta property="tg:image" content="${fullImageUrl}" />
                   <link rel="canonical" href="https://l1beat.io${url}" />
+                  <script data-rh="true" type="application/ld+json">${JSON.stringify(articleLd).replace(/</g, '\\u003c')}</script>
               `;
           } else {
               helmetHead = helmetTags(helmet);
@@ -251,6 +289,9 @@ async function generate() {
         // publishedAt, not updatedAt: the backend bumps updatedAt on every sync.
         const date = post.publishedAt;
         entries.push({ url: `/blog/${slug}`, lastmod: date ? new Date(date).toISOString().slice(0, 10) : undefined });
+      }
+      for (const p of nativePosts) {
+        if (!blogPosts.has(p.url.replace('/blog/', ''))) entries.push({ url: p.url, lastmod: p.lastmod });
       }
       for (const seo of chainPages) entries.push({ url: seo.url });
 

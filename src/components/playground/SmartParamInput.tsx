@@ -267,7 +267,8 @@ export function SmartParamInput(props: SmartParamInputProps) {
         return <ChainIdInput />;
 
       case 'enum': {
-        const opts = (param.options ?? []).map((opt) => ({ value: opt, label: opt }));
+        const names = param.options ?? [];
+        const opts = (value && !names.includes(value) ? [...names, value] : names).map((opt) => ({ value: opt, label: opt }));
         return (
           <DropdownSelect
             id={inputId}
@@ -397,6 +398,15 @@ export function SmartParamInput(props: SmartParamInputProps) {
       </label>
       {renderInput()}
       <p className="text-xs text-muted-foreground mt-1">{param.description}</p>
+      {param.optionDescriptions?.[value] && (
+        <p className="text-xs leading-snug text-foreground/80">{param.optionDescriptions[value]}</p>
+      )}
+      {param.optionNotes?.[value] && (
+        <p className="text-xs leading-snug text-foreground border-l-2 border-foreground/60 pl-2">
+          <span className="font-medium">Note: </span>
+          {param.optionNotes[value]}
+        </p>
+      )}
     </div>
   );
 }
