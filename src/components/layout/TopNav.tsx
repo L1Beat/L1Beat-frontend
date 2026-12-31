@@ -5,6 +5,7 @@ import { L1BeatLogo } from '../L1BeatLogo';
 import { ThemeToggle } from '../ThemeToggle';
 import { useTheme } from '../../hooks/useTheme';
 import { SearchPalette } from './SearchPalette';
+import { HolidayHat, HolidayHeader, HolidayToggle } from '../../season/Holiday';
 
 export interface NavLink {
   id: string;
@@ -94,9 +95,12 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-40 h-12 border-b border-border bg-background">
+      <HolidayHeader />
       <div className="h-full px-4 sm:px-6 flex items-center gap-6 md:gap-4 lg:gap-6">
         <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="L1Beat home">
-          <L1BeatLogo size="small" theme={theme} variant="header" />
+          <HolidayHat>
+            <L1BeatLogo size="small" theme={theme} variant="header" />
+          </HolidayHat>
         </Link>
 
         <nav className="hidden md:flex items-center h-full" aria-label="Primary">
@@ -118,6 +122,9 @@ export function TopNav() {
         </nav>
 
         <div className="flex-1" />
+
+        {/* Left of search, next to the spacer, so nothing moves when it appears. */}
+        <HolidayToggle />
 
         <button
           type="button"

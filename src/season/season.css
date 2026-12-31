@@ -1,0 +1,86 @@
+/* Holiday theme (src/season). No red here: on this site red means down. */
+:root {
+  --holiday-snow: rgb(120 144 170 / 0.4);
+  --holiday-wire: rgb(98 106 115 / 0.5);
+  --holiday-gold: #d4a017;
+  --holiday-ice: #5ba3d9;
+  --holiday-pine: #3f8f6b;
+  --holiday-fur: #ffffff;
+  --holiday-fur-edge: #b4bfca;
+}
+.dark {
+  --holiday-snow: rgb(226 234 244 / 0.5);
+  --holiday-wire: rgb(154 163 173 / 0.4);
+  --holiday-gold: #f2c14e;
+  --holiday-ice: #9fd3f5;
+  --holiday-pine: #58b58a;
+  --holiday-fur: #f4f6f8;
+  --holiday-fur-edge: transparent;
+}
+
+/* Sits above its parent's background and below everything in it. */
+.holiday-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.holiday-wire { fill: none; stroke: var(--holiday-wire); stroke-width: 1; }
+.holiday-gold { fill: var(--holiday-gold); }
+.holiday-ice { fill: var(--holiday-ice); }
+.holiday-pine { fill: var(--holiday-pine); }
+.holiday-fur { fill: var(--holiday-fur); stroke: var(--holiday-fur-edge); stroke-width: 0.75; }
+
+/* A repeating tile of flakes moved down by exactly one tile, so the loop has no
+   seam. Only transform animates. Visitors who ask for less motion get no snow. */
+.holiday-snow { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-snow {
+    display: block;
+    position: absolute;
+    inset: -320px 0 0;
+  }
+  .holiday-snow--far {
+    background-image:
+      radial-gradient(circle at 237px 292px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 405px 244px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 306px 103px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 100px 268px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 249px 101px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 54px 234px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 161px 78px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 420px 27px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 310px 208px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 325px 13px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 276px 38px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 103px 129px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 173px 231px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 333px 156px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 48px 136px, var(--holiday-snow) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 268px 153px, var(--holiday-snow) 0.7px, transparent 1.3px);
+    background-size: 430px 320px;
+    animation: holiday-fall 46s linear infinite;
+  }
+  .holiday-snow--near {
+    background-image:
+      radial-gradient(circle at 36px 41px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 416px 61px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 303px 203px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 6px 115px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 220px 32px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 487px 198px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 412px 220px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 80px 295px, var(--holiday-snow) 1.2px, transparent 1.9px),
+      radial-gradient(circle at 209px 144px, var(--holiday-snow) 1.2px, transparent 1.9px);
+    background-size: 590px 320px;
+    animation: holiday-fall 30s linear infinite;
+  }
+  .holiday-twinkle { animation: holiday-twinkle 5s ease-in-out infinite; }
+  .holiday-twinkle--late { animation-delay: -2.5s; }
+}
+
+@keyframes holiday-fall { to { transform: translate3d(0, 320px, 0); } }
+@keyframes holiday-twinkle { 50% { opacity: 0.35; } }

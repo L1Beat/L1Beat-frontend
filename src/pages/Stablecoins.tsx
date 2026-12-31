@@ -848,6 +848,35 @@ function issuerSupplyNow(coins: Stablecoin[], fx: FxRates): [string, number][] {
   return [...m.entries()];
 }
 
+/**
+ * The supply history ends at the last day-end bucket, yesterday's close, while
+ * the headline sums each coin's live supply. Put today's live supply in as the
+ * last point (replacing a partial today bucket if the API has one), so the
+ * chart ends on the headline number and its "now" readout is today.
+ */
+function withLiveSupply(series: StablecoinSeries[], coins: Stablecoin[]): StablecoinSeries[] {
+  if (!series.length || !coins.length) return series;
+  const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+  const period = new Date(today).toISOString();
+  const live = new Map(coins.map((c) => [c.token.toLowerCase(), c.supply]));
+  const seen = new Set<string>();
+  const out = series.map((s) => {
+    const key = s.token.toLowerCase();
+    seen.add(key);
+    const supply = live.get(key);
+    if (supply == null) return s;
+    const data = s.data.filter((p) => Date.parse(p.period) < today);
+    return { ...s, data: [...data, { period, value: supply }] };
+  });
+  // A coin listed today with no history yet still counts in the headline.
+  const chainId = series[0].chain_id;
+  for (const c of coins) {
+    const key = c.token.toLowerCase();
+    if (!seen.has(key)) out.push({ chain_id: chainId, token: c.token, data: [{ period, value: c.supply }] });
+  }
+  return out;
+}
+
 function aggregateSeries(
   series: StablecoinSeries[],
   meta: Map<string, { decimals: number; peg: string; doublecounted?: boolean }>,
@@ -1024,17 +1053,25 @@ export function SupplyHistoryCard({
     };
   }, [metric, granularity, feed]);
 
+  // On the stablecoins page, supply ends on today's live number (see
+  // withLiveSupply). Other feeds value rows differently, so they keep the API's
+  // history as it is.
+  const shownSeries = useMemo(
+    () => (feed === 'stablecoins' && view.metric === 'supply' ? withLiveSupply(series, coins) : series),
+    [feed, view.metric, series, coins],
+  );
+
   // Volume and transfers are amounts per period, drawn as bars; supply is a level, drawn as a line.
   const flow = view.metric === 'volume' || view.metric === 'transfers';
   const points = useMemo(() => {
-    const all = aggregateSeries(series, meta, view.metric, fx);
+    const all = aggregateSeries(shownSeries, meta, view.metric, fx);
     if (all.length < 2) return all;
     // Clip to the chosen range.
     const windowDays = RANGE_OPTIONS.find((x) => x.key === range)!.days;
     const start = all[all.length - 1].t - windowDays * DAY_MS;
     const clipped = all.filter((p) => p.t >= start);
     return clipped.length >= 2 ? clipped : all;
-  }, [series, meta, view, fx, range]);
+  }, [shownSeries, meta, view, fx, range]);
 
   const geom = useMemo(() => {
     if (points.length < 2) return null;
@@ -1112,7 +1149,7 @@ export function SupplyHistoryCard({
     const level = view.metric === 'supply' || view.metric === 'holders';
     const dollars = view.metric === 'supply' || view.metric === 'volume';
     const byIssuer = new Map<string, number[]>();
-    for (const s of series) {
+    for (const s of shownSeries) {
       const info = meta.get(s.token.toLowerCase());
       if (!info) continue;
       // Supply bands leave out double-counted coins so they sum to the same
@@ -1167,7 +1204,7 @@ export function SupplyHistoryCard({
       keys.push({ name: OTHERS, ...STACK_OTHERS, values: others });
     }
     return { periods, keys };
-  }, [stackedView, points, series, meta, fx, view.metric, issuerGroups, focus]);
+  }, [stackedView, points, shownSeries, meta, fx, view.metric, issuerGroups, focus]);
 
   const activeFocus = focus && stackKeys?.keys.some((k) => k.name === focus) ? focus : null;
   const stack = useMemo(() => {

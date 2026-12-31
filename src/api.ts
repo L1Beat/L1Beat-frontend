@@ -1,4 +1,4 @@
-import type { Chain, TVLHistory, TVLHealth, NetworkTPS, TPSHistory, HealthStatus, TeleporterMessageData, TeleporterDailyData, CumulativeTxCount, CumulativeTxCountResponse, DailyTxCount, DailyTxCountLatest, MaxTPSHistory, MaxTPSLatest, GasUsedHistory, GasUsedLatest, AvgGasPriceHistory, AvgGasPriceLatest, FeesPaidHistory, FeesPaidLatest, NetworkValidatorTotal, Validator, L1BeatFeeMetrics, L1BeatFeeSummary, ValidatorDeposit, Stablecoin, StablecoinsResponse, StablecoinSeries, StablecoinTimeseriesResponse, StablecoinMetric, StablecoinGranularity, ChainRisk } from './types';
+import type { Chain, TVLHistory, TVLHealth, NetworkTPS, TPSHistory, HealthStatus, TeleporterMessageData, TeleporterDailyData, CumulativeTxCount, CumulativeTxCountResponse, DailyTxCount, DailyTxCountLatest, MaxTPSHistory, MaxTPSLatest, GasUsedHistory, GasUsedLatest, AvgGasPriceHistory, AvgGasPriceLatest, FeesPaidHistory, FeesPaidLatest, Validator, L1BeatFeeMetrics, L1BeatFeeSummary, ValidatorDeposit, Stablecoin, StablecoinsResponse, StablecoinSeries, StablecoinTimeseriesResponse, StablecoinMetric, StablecoinGranularity, ChainRisk } from './types';
 import type { DailyActiveAddresses } from './types';
 import { config } from './config';
 import { getFallbackChainLogos } from './services/chainLogos';
@@ -154,7 +154,6 @@ export function clearChainsCache() {
 
 const BASE_URL = config.apiBaseUrl;
 const API_URL = `${BASE_URL}/api`;
-const EXPLORER_URL = 'https://subnets.avax.network';
 
 // Only CORS-safelisted headers, so a GET goes out without an OPTIONS preflight
 // first. Content-Type and Cache-Control each cost one; the browser sets Origin.
@@ -514,53 +513,6 @@ export async function getChains(filters?: { category?: string; network?: 'mainne
       return [];
     }
   }, 5 * 60 * 1000);
-}
-
-export async function getChainValidators(chainId: string): Promise<Validator[]> {
-  return fetchWithCache(`chain-validators-${chainId}`, async () => {
-    try {
-      const data = await fetchWithRetry<any[]>(`${API_URL}/chains/${chainId}/validators`);
-      
-      if (!data || !Array.isArray(data)) {
-        return [];
-      }
-
-      return data.map((validator: any) => {
-        const amountStakedRaw = validator.amountStaked ?? validator.amount_staked;
-        const weightRaw = validator.weight ?? validator.validatorWeight ?? validator.stakeWeight;
-
-        const hasAmountStaked = Number.isFinite(Number(amountStakedRaw));
-        const hasWeight = Number.isFinite(Number(weightRaw));
-
-        const stakeUnit: 'tokens' | 'weight' | undefined =
-          hasAmountStaked ? 'tokens' : (hasWeight ? 'weight' : undefined);
-
-        const weightValueRaw = hasAmountStaked
-          ? amountStakedRaw
-          : (hasWeight ? weightRaw : validator.amountStaked);
-
-        return ({
-        address: validator.nodeId,
-        active: validator.validationStatus === 'active',
-        uptime: validator.uptimePerformance,
-          // Keep as string to preserve precision (nAVAX base units)
-          weight: String(weightValueRaw ?? '0'),
-          stakeUnit,
-          remainingBalance: Number(
-            validator.remainingBalance ??
-            validator.remaining_balance ??
-            validator.balance ??
-            validator.remaining ??
-            0
-          ) || undefined,
-        explorerUrl: `${EXPLORER_URL}/validators/${validator.nodeId}`
-        });
-      });
-    } catch (error) {
-      console.error('Chain validators fetch error:', error);
-      return [];
-    }
-  });
 }
 
 // Full per-chain risk envelope (validator-manager control, decentralization with
@@ -1360,32 +1312,17 @@ export async function getChainGasUsedLatest(chainId: string): Promise<GasUsedLat
   });
 }
 
-export async function getNetworkValidatorTotal(): Promise<NetworkValidatorTotal> {
-  return fetchWithCache('network-validator-total', async () => {
+/** Unique active validators across the Primary Network and all L1s; null when unavailable. */
+export async function getActiveValidatorTotal(): Promise<number | null> {
+  return fetchExternalWithCache('active-validator-total', async () => {
     try {
-      const response = await fetchWithRetry<{
-        success: boolean;
-        totalValidators: number;
-        chainsWithValidators: number;
-        timestamp: string;
-      }>(`${API_URL}/validators/network/total`);
-
-      if (!response.success) {
-        throw new Error('Invalid network validator total response format');
-      }
-
-      return {
-        totalValidators: response.totalValidators || 0,
-        chainsWithValidators: response.chainsWithValidators || 0,
-        timestamp: response.timestamp || new Date().toISOString()
-      };
+      const response = await fetchExternalWithRetry<{ data: { active_validators: number } }>(
+        `${L1BEAT_EXTERNAL_API}/api/v1/data/pchain/stats`,
+      );
+      return response?.data?.active_validators || null;
     } catch (error) {
-      console.error('Network validator total fetch error:', error);
-      return {
-        totalValidators: 0,
-        chainsWithValidators: 0,
-        timestamp: new Date().toISOString()
-      };
+      console.error('Active validator total fetch error:', error);
+      return null;
     }
   });
 }

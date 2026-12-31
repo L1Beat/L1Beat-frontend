@@ -5,7 +5,10 @@ import { HelmetProvider } from 'react-helmet-async';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToasterProvider } from './components/Toaster';
 import App from './App.tsx';
+import { reloadAfterDeploy } from './utils/reloadAfterDeploy';
 import './index.css';
+
+reloadAfterDeploy();
 
 const container = document.getElementById('root')!;
 

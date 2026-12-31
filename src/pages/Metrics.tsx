@@ -12,7 +12,7 @@ import {
   getChains,
   getNetworkMaxTPSHistory,
   getNetworkTxCountHistory,
-  getNetworkValidatorTotal,
+  getActiveValidatorTotal,
   getTPSHistory,
 } from '../api';
 import { coverageChanged } from '../utils/activityCoverage';
@@ -100,7 +100,7 @@ export function Metrics() {
           getTPSHistory(FETCH_DAYS),
           getNetworkTxCountHistory(FETCH_DAYS),
           getNetworkMaxTPSHistory(FETCH_DAYS),
-          getNetworkValidatorTotal(),
+          getActiveValidatorTotal(),
         ]);
 
         const sortDesc = <T extends { timestamp: number }>(xs: T[]) =>
@@ -110,7 +110,7 @@ export function Metrics() {
           tps: sortDesc(tps),
           tx: sortDesc(tx),
           maxTps: sortDesc(maxTps),
-          validatorTotal: valTotal?.totalValidators ?? null,
+          validatorTotal: valTotal,
           chainCount: sortDesc(tps)[0]?.chainCount ?? null,
         };
 
